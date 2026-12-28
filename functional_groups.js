@@ -21,7 +21,8 @@ function bindGroups() {
     }
     groupMolecule = nextMolecule;
     const cards = Array.from(grid.querySelectorAll('.group-card'), button => ({
-        button, indices: button.dataset.atoms.split(',').map(Number)
+        button, indices: button.dataset.atoms.split(',').map(Number),
+        sites: JSON.parse(button.dataset.sites), labels: button.title.split(', ')
     }));
     // Several cards can contain the same atom, e.g. two fused rings.
     // Keep the gold check marks independent of the temporary teal matches.
@@ -33,10 +34,32 @@ function bindGroups() {
     function thumbnail(button) {
         if (!thumbnails.has(button)) {
             const tile = document.createElement('div');
-            tile.append(button.querySelector('img').cloneNode(), button.querySelector('strong').cloneNode(true));
+            tile.append(button.querySelector('.group-figure').cloneNode(true), button.querySelector('strong').cloneNode(true));
             thumbnails.set(button, tile);
         }
         return thumbnails.get(button);
+    }
+    // The image and its overlay share RDKit's 320 by 156 coordinate frame.
+    // A compact preview can stay mounted while the atom changes in one group.
+    function markAtom(tile, index, point, label) {
+        const figure = tile.querySelector('.group-figure');
+        const name = tile.querySelector('strong');
+        let dot = figure.querySelector('.group-spot');
+        if (!point) {
+            dot?.remove();
+            delete name.dataset.site;
+            return;
+        }
+        if (!dot) {
+            dot = document.createElement('i');
+            dot.className = 'group-spot';
+            dot.setAttribute('aria-hidden', 'true');
+            figure.append(dot);
+        }
+        dot.dataset.atom = index;
+        dot.style.left = point[0]/320*100+'%';
+        dot.style.top = point[1]/156*100+'%';
+        name.dataset.site = label;
     }
     function resetTrace() {
         cancelAnimationFrame(pending);
@@ -110,8 +133,13 @@ function bindGroups() {
         const ready = panel.dataset.selectionKey === key;
         const current = ready ? picks.current : null;
         const next = [];
-        for (const {button, indices} of cards) {
-            const match = current !== null && indices.includes(current);
+        for (const {button, indices, sites, labels} of cards) {
+            const pos = indices.indexOf(current);
+            const match = pos >= 0;
+            if (match || button.classList.contains('atom-match')) {
+                markAtom(button, current, sites[pos], labels[pos]);
+                if (thumbnails.has(button)) markAtom(thumbnails.get(button), current, sites[pos], labels[pos]);
+            }
             button.classList.toggle('atom-match', match);
             if (match) next.push(button);
             if (reason === 'hover') continue;

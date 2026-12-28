@@ -56,7 +56,7 @@ Run `node web/test-3d.cjs ../chelsea-pages` with the same settings to check **Hi
 
 Run `node web/test-rows.cjs ../chelsea-pages` to check **Atoms** on its first visit. The test matches every row to its 2D site, projected 3D atom and displayed charges at desktop and phone widths. It also checks sorting, temporary previews in **Selected only**, keyboard and touch input, charge sums, rotation and restoration of the full views.
 
-The 2D, 3D and table tests compare highlighted **Functional groups** thumbnails with the atoms listed on each card. The table test also checks the two fused rings in propranolol, attached hydrogens, offscreen thumbnails, scroll restoration and selected or partially selected groups.
+The 2D, 3D and table tests check the atom marker on every matching **Functional groups** thumbnail. The table test compares the marker with the rendered SVG and the relative positions of atoms on the 2D map. It checks the two fused rings in propranolol, the three separate hydrogens on a methoxy carbon in trimethoprim, offscreen previews, scroll restoration and selected or partially selected groups.
 
 The [gh-pages branch](https://github.com/umozu/CHELSEA-ESP/tree/gh-pages) contains only the packaged static files and their checksums. Source changes on main need a fresh build and a separate publication of the checked output. Keep runtime licenses and the model and dataset notices with the build.
 

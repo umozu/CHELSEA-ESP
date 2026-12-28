@@ -101,8 +101,8 @@ function groupPanel(d) {
         const head=g.ring && !rings?'<h4>Aromatic rings</h4>':'';
         rings=!!g.ring;
         return head+`<button type="button" class="group-card" aria-pressed="false" data-atoms="${g.atoms}"
-            aria-label="${escapeText(title)}" title="${escapeText(atoms)}" disabled>
-            <img alt="" src="${thumbnail(g.svg)}"><strong>${escapeText(title)}</strong>
+            data-sites="${JSON.stringify(g.sites)}" aria-label="${escapeText(title)}" title="${escapeText(atoms)}" disabled>
+            <span class="group-figure"><img alt="" src="${thumbnail(g.svg)}"></span><strong>${escapeText(title)}</strong>
             <span>${g.atoms.length} atom${g.atoms.length===1?'':'s'} · ${signed(total)} e</span></button>`;
     }).join('');
     return `<details class="group-picker" data-selection-key="${d.key}" open><summary>Functional groups</summary>

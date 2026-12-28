@@ -5,10 +5,12 @@ from base64 import b64encode
 from collections import Counter
 from dataclasses import dataclass
 from html import escape
+import json
 
 from rdkit import Chem
-from rdkit.Chem import rdDepictor
 from rdkit.Chem.Draw import rdMolDraw2D
+
+from .charge_map import _layout
 
 
 @dataclass(frozen=True)
@@ -140,8 +142,25 @@ def _matches(mol, heavy):
     return sorted(groups, key=lambda group: (group.ring, group.name, group.atoms))
 
 
-def _thumbnail(drawing, indices):
-    atoms = [a.GetIdx() for a in drawing.GetAtoms() if a.GetIntProp("_sourceIndex") in indices]
+def _thumbnail(full, indices):
+    # Keep the map's orientation and show the group's own H explicitly.
+    # Temporary map numbers protect these H during suppression. Restore
+    # original labels and use source indices even for interleaved H.
+    copy = Chem.Mol(full)
+    for atom in copy.GetAtoms():
+        i = atom.GetIdx()
+        atom.SetIntProp("_sourceIndex", i)
+        if atom.GetAtomicNum() == 1 and i in indices:
+            atom.SetAtomMapNum(1)
+    options = Chem.RemoveHsParameters()
+    options.removeMapped = False
+    card = Chem.RemoveHs(copy, options)
+    for atom in card.GetAtoms():
+        original = full.GetAtomWithIdx(atom.GetIntProp("_sourceIndex"))
+        atom.SetAtomMapNum(original.GetAtomMapNum())
+    drawing = rdMolDraw2D.PrepareMolForDrawing(card, addChiralHs=False)
+    local = {a.GetIntProp("_sourceIndex"): a.GetIdx() for a in drawing.GetAtoms()}
+    atoms = [local[i] for i in indices]
     bonds = [b.GetIdx() for b in drawing.GetBonds()
              if b.GetBeginAtomIdx() in atoms and b.GetEndAtomIdx() in atoms]
     drawer = rdMolDraw2D.MolDraw2DSVG(320, 156)
@@ -154,8 +173,9 @@ def _thumbnail(drawing, indices):
     opts.setHighlightColour((1., .76, .18))
     opts.padding = .08
     drawer.DrawMolecule(drawing, highlightAtoms=atoms, highlightBonds=bonds)
+    sites = [[round(v, 2) for v in drawer.GetDrawCoords(i)] for i in atoms]
     drawer.FinishDrawing()
-    return b64encode(drawer.GetDrawingText().encode()).decode("ascii")
+    return b64encode(drawer.GetDrawingText().encode()).decode("ascii"), sites
 
 
 def group_picker(mol, charges, selection_key):
@@ -164,8 +184,7 @@ def group_picker(mol, charges, selection_key):
     groups = _matches(mol, heavy)
     if not groups:
         return '<p class="hint">No matching functional groups or aromatic rings.</p>'
-    rdDepictor.Compute2DCoords(heavy, forceRDKit=True)
-    drawing = rdMolDraw2D.PrepareMolForDrawing(heavy, addChiralHs=False)
+    drawing, _ = _layout(mol)
     counts = Counter(g.name for g in groups)
     seen = Counter()
     parts = [f'<details class="group-picker" data-selection-key="{escape(selection_key)}" open>',
@@ -181,14 +200,15 @@ def group_picker(mol, charges, selection_key):
         label = group.name + (f" {seen[group.name]}" if counts[group.name] > 1 else "")
         ids = ",".join(map(str, group.atoms))
         symbols = ", ".join(f"{mol.GetAtomWithIdx(i).GetSymbol()}{i}" for i in group.atoms)
-        image = _thumbnail(drawing, group.atoms)
+        image, sites = _thumbnail(drawing, group.atoms)
         total = sum(float(charges[i]) for i in group.atoms)
         value = f"{total:+.4f}".replace("-", "−") if abs(total) >= .00005 else "0.0000"
         n = len(group.atoms)
         parts.append(
             f'<button type="button" class="group-card" aria-pressed="false" data-atoms="{ids}" '
+            f'data-sites="{json.dumps(sites, separators=(",", ":"))}" '
             f'aria-label="{escape(label)}" title="{escape(symbols)}" disabled>'
-            f'<img alt="" src="data:image/svg+xml;base64,{image}">'
+            f'<span class="group-figure"><img alt="" src="data:image/svg+xml;base64,{image}"></span>'
             f'<strong>{escape(label)}</strong>'
             f'<span>{n} {"atom" if n == 1 else "atoms"} · {value} e</span></button>')
     return "".join(parts) + "</div></details>"

@@ -15,12 +15,44 @@ function checkRows() {
         el.dataset.atom??el.getAttribute('aria-pressed')??el.textContent).join('|');
     const snapshot=pinned(), errors=[];
     const box=one('.row-scroll').getBoundingClientRect();
+    // Check the drawing itself, not just the IDs stored on the card. Each
+    // marked site must be on a gold atom, in the charge map's atom order.
+    for(const card of cards) {
+        const img=card.querySelector('img'), data=img.src.slice(img.src.indexOf(',')+1);
+        const svg=new DOMParser().parseFromString(img.src.includes(';base64,')?atob(data):decodeURIComponent(data),'image/svg+xml');
+        const atoms=card.dataset.atoms.split(','), points=JSON.parse(card.dataset.sites);
+        const gold=Array.from(svg.querySelectorAll('ellipse'),e=>['cx','cy','rx','ry'].map(k=>Number(e.getAttribute(k))));
+        if(gold.length!==atoms.length || points.length!==atoms.length) errors.push(card.title+' missing atoms');
+        const map=atoms.map(i=>{
+            const m=one('.site[data-atom="'+i+'"]').firstElementChild.transform.baseVal.getItem(0).matrix;
+            return [m.e,m.f];
+        });
+        for(const [j,[x,y]] of points.entries()) {
+            if(!gold.some(([a,b,w,h])=>((a-x)/w)**2+((b-y)/h)**2<1)) errors.push(card.title+' missed gold '+atoms[j]);
+            if(!j || innerWidth<=570) continue; // Portrait mode rotates the whole map.
+            const dx=x-points[0][0], dy=y-points[0][1], u=map[j][0]-map[0][0], v=map[j][1]-map[0][1];
+            if(dx*u+dy*v<=0 || Math.abs(dx*v-dy*u)>.05*Math.hypot(u,v)) errors.push(card.title+' displaced '+atoms[j]);
+        }
+    }
     for(const row of rows) {
         const id=row.dataset.atom, name=row.cells[1].textContent+id, q=row.cells[3].textContent;
         const check=(ok,msg)=>{if(!ok) errors.push(name+' '+msg);};
         row.cells[3].dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
         check(row.classList.contains('current') && all('tr.current').length===1,'row');
         check(cards.every(b=>b.classList.contains('atom-match')===b.title.split(', ').includes(name)),'functional groups');
+        for(const card of cards) {
+            const pos=card.dataset.atoms.split(',').indexOf(id), dot=card.querySelector('.group-spot');
+            const label=card.querySelector('strong').dataset.site;
+            if(pos<0) {check(!dot && !label,'stray marker'); continue;}
+            check(dot?.dataset.atom===id && label===name,'thumbnail label');
+            if(!dot) continue;
+            const image=card.querySelector('img').getBoundingClientRect(), mark=dot.getBoundingClientRect();
+            const [a,b]=JSON.parse(card.dataset.sites)[pos];
+            check(mark.width>=2.9 && getComputedStyle(dot).boxShadow!=='none' &&
+                Math.abs(mark.left+mark.width/2-image.left-a*image.width/320)<.2 &&
+                Math.abs(mark.top+mark.height/2-image.top-b*image.height/156)<.2,'thumbnail marker');
+            check(mark.top-4>card.getBoundingClientRect().top+23,'thumbnail badge overlap');
+        }
         check(!one('tr.preview,.site.preview,.gl-preview span'),'group preview replaced single atom');
         check(one('.site.current')?.dataset.atom===id && all('.site.current').length===1,'2D atom');
         check(one('.leaders line.current')?.dataset.atom===id,'2D connector');
@@ -38,7 +70,7 @@ function checkRows() {
         check(snapshot===pinned(),'selection changed');
     }
     one('.atom-browser tbody').dispatchEvent(new PointerEvent('pointerleave'));
-    if(one('tr.current,.site.current,.viewer3d.inspecting,.map-pop:not([hidden]),.atom-match,.group-trace')) errors.push('stale hover');
+    if(one('tr.current,.site.current,.viewer3d.inspecting,.map-pop:not([hidden]),.atom-match,.group-trace,.group-spot,strong[data-site]')) errors.push('stale hover');
     return {errors,n:rows.length};
 }
 
@@ -58,6 +90,19 @@ async function run() {
         const settle=()=>page.evaluate(async()=>{for(let i=0;i<4;i++) await new Promise(requestAnimationFrame);});
         const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await settle();};
         const matches=()=>page.locator('.group-card.atom-match strong').allTextContents();
+        const compact=async name=>{
+            await settle();
+            const tiles=await page.locator('.group-trace > div').evaluateAll(tiles=>tiles.map(tile=>{
+                const title=tile.querySelector('strong'), mark=tile.querySelector('.group-spot');
+                return [title.textContent,title.dataset.site,mark?.dataset.atom,mark?.style.left,mark?.style.top];
+            }));
+            const cards=await page.locator('.group-card.atom-match').evaluateAll(cards=>cards.map(card=>{
+                const dot=card.querySelector('.group-spot');
+                return [card.getAttribute('aria-label'),dot.style.left,dot.style.top];
+            }));
+            assert(cards.length);
+            assert.deepEqual(tiles,cards.map(([label,x,y])=>[label,name,name.match(/\d+/)[0],x,y]));
+        };
         const check=async id=>{
             assert.equal(await l('tr.current').getAttribute('data-atom'),String(id));
             assert.equal(await l('.site.current').getAttribute('data-atom'),String(id));
@@ -88,6 +133,11 @@ async function run() {
         await row(5).locator('td:nth-child(4)').hover();
         await check(5);
         assert.deepEqual(await matches(),['Imine']);
+        await compact('N5');
+        await row(6).locator('td:nth-child(4)').hover();
+        await compact('C6');
+        await row(5).locator('td:nth-child(4)').hover();
+        await compact('N5');
         const center=await l('.gl-highlight').evaluate(el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top)}));
         await leave();
         await canvas.hover({position:center});
@@ -114,7 +164,7 @@ async function run() {
         await settle();
         await check(31);
         assert.deepEqual(await matches(),['Benzene 2']);
-        assert.deepEqual(await page.locator('.group-trace strong').allTextContents(),await matches());
+        await compact('H31');
         assert.equal(await tableTop(),top);
         assert(await table.evaluate(el=>el.scrollTop>0));
         await row(29).locator('td:nth-child(2)').hover();
@@ -176,6 +226,16 @@ async function run() {
                 await tab('Atoms');
             }
             totalAtoms+=await verify(item.name);
+            if(item.name==='trimethoprim') {
+                const locations=new Set();
+                for(const h of [21,22,23]) {
+                    await site(h).hover();
+                    await compact('H'+h);
+                    locations.add(await l('.group-trace .group-spot').getAttribute('style'));
+                }
+                assert.equal(locations.size,3,'Hydrogens attached to one carbon need separate positions');
+                await leave();
+            }
             if(item.name==='propranolol') {
                 // Two carbons belong to both fused rings. Verify the two
                 // thumbnails, plus cleanup on a direct move to a nonmember.
@@ -198,7 +258,9 @@ async function run() {
                 await site(18).hover();
                 await settle();
                 assert.deepEqual(await matches(),['Benzene 1','Benzene 2']);
-                assert.deepEqual(await page.locator('.group-trace strong').allTextContents(),await matches());
+                await compact('C18');
+                await site(13).hover();
+                await compact('C13');
                 await leave();
                 await page.setViewportSize({width:1360,height:960});
             }
@@ -213,6 +275,23 @@ async function run() {
         await row(0).locator('td:nth-child(2)').tap();
         assert.equal(await page.locator('tr.pinned').count(),1);
         assert.equal(await page.locator('tr.current').count(),0);
+        // The same nitrogen is part of an imide, a urea and an aromatic
+        // ring. Wrapping onto another line would move the row under the cursor.
+        await l('#query textarea,#smiles').fill('CCCCN(C)c1nc2c(c(=O)[nH]c(=O)n2C)n1C');
+        await l('#predict').click();
+        await l('.group-card[aria-label="Imide"]').waitFor();
+        await tab('Atoms');
+        await page.setViewportSize({width:320,height:780});
+        await l('#views').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+        await settle();
+        await leave();
+        const y=await tableTop();
+        await site(12).hover();
+        await compact('N12');
+        assert.deepEqual(await matches(),['Imide','Urea','Aromatic ring']);
+        assert.equal(await tableTop(),y);
+        await leave();
+        assert.equal(await tableTop(),y);
         assert.deepEqual(errors,[]);
         console.log('Linked table, thumbnails, 2D and 3D hover passed for',examples.length,'molecules and',totalAtoms,'atoms.');
     } finally {await browser.close();if(server) server.close();}

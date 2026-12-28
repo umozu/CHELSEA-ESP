@@ -1,5 +1,9 @@
 """Run from the app directory with python -m unittest validation.test_functional_groups."""
+from base64 import b64decode
+import json
+import re
 import unittest
+from xml.etree import ElementTree
 
 from rdkit import Chem
 
@@ -103,6 +107,30 @@ class FunctionalGroupsTest(unittest.TestCase):
         self.assertEqual([g.name for g in rings], ["Benzene", "Benzene"])
         self.assertEqual(len(set(rings[0].atoms).intersection(rings[1].atoms)), 2)
         self.assertEqual(identify_groups(molecule("CCCC")), [])
+
+    def test_thumbnail_positions_follow_original_atom_ids(self):
+        # Multiple H on one parent, a labelled isotope and fused rings. Keep
+        # the original IDs even if the input H do not follow the heavy atoms.
+        mol = molecule("[2H]OCc1ccc2cc(N)c(OC)cc2c1")
+        mol = Chem.RenumberAtoms(mol, list(reversed(range(mol.GetNumAtoms()))))
+        before = Chem.MolToSmiles(mol)
+        groups = identify_groups(mol)
+        markup = group_picker(mol, [0.] * mol.GetNumAtoms(), "interleaved")
+        self.assertEqual(Chem.MolToSmiles(mol), before)
+        cards = re.findall(r'data-atoms="([^"]+)" data-sites="([^"]+)".*?base64,([^"]+)', markup)
+        self.assertEqual(len(cards), len(groups))
+        for group, (ids, data, encoded) in zip(groups, cards):
+            with self.subTest(name=group.name):
+                self.assertEqual(tuple(map(int, ids.split(","))), group.atoms)
+                sites = json.loads(data)
+                self.assertEqual(len(set(map(tuple, sites))), len(group.atoms))
+                svg = ElementTree.fromstring(b64decode(encoded))
+                atoms = svg.findall("{http://www.w3.org/2000/svg}ellipse")
+                self.assertEqual(len(atoms), len(group.atoms))
+                for (x, y), atom in zip(sites, atoms):
+                    self.assertTrue(0 < x < 320 and 0 < y < 156)
+                    for value, axis in [(x, "x"), (y, "y")]:
+                        self.assertLess(abs(value - float(atom.get("c"+axis))), float(atom.get("r"+axis)))
 
     def test_distinct_cards_for_repeated_matches(self):
         mol = molecule("N#Cc1cccc(C#N)c1")

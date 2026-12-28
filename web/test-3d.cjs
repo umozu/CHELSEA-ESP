@@ -52,6 +52,8 @@ function inspectLabels(numbers) {
         const id=info[1].textContent;
         check(cards.every(c=>c.classList.contains('atom-match')===c.dataset.atoms.split(',').includes(id)),
             'wrong functional groups for '+id);
+        check(cards.every(c=>c.querySelector('.group-spot')?.dataset.atom===
+            (c.classList.contains('atom-match')?id:undefined)), 'wrong thumbnail atom for '+id);
     };
     const at=(el,x,y)=>!el.hidden && Math.abs(parseFloat(el.style.left)-x)<1 && Math.abs(parseFloat(el.style.top)-y)<1;
     function checkPair(id,tag) {
@@ -108,7 +110,7 @@ function inspectLabels(numbers) {
     check(before===selection(),'hover changed selections or charge sums');
     canvas.dispatchEvent(new PointerEvent('pointerleave',{isPrimary:true,pointerType:'mouse'}));
     check(!document.querySelector('tr.current'),'lingering table row');
-    check(!document.querySelector('.group-card.atom-match,.group-trace'),'lingering group');
+    check(!document.querySelector('.group-card.atom-match,.group-spot,.group-trace'),'lingering group');
     check(focus.hidden && ring.hidden && link.hidden && tip.hidden && !info[1].textContent,'lingering hover');
     return {count:rows.length,names:names.size,charges:charges.size,errors,labels:labels.length};
 }

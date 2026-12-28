@@ -67,6 +67,8 @@ function checkPairs() {
             move(hit);
             if(cards.some(c=>c.classList.contains('atom-match')!==c.dataset.atoms.split(',').includes(id)))
                 errors.push(side+' functional groups');
+            if(cards.some(c=>c.querySelector('.group-spot')?.dataset.atom!==
+                (c.classList.contains('atom-match')?id:undefined))) errors.push(side+' thumbnail atom');
             if(current()!==site || document.querySelector('tr.current')?.dataset.atom!==id ||
                 map.querySelectorAll('.site.current').length!==1 ||
                 !line.classList.contains('current') || map.querySelectorAll('.leaders .current').length!==1)
@@ -78,7 +80,7 @@ function checkPairs() {
             }
             if(output.textContent!==total || picked()!==before) errors.push(side+' changed selection');
             move(svg);
-            if(current() || document.querySelector('tr.current,.group-card.atom-match,.group-trace') || line.classList.contains('current') ||
+            if(current() || document.querySelector('tr.current,.group-card.atom-match,.group-spot,.group-trace') || line.classList.contains('current') ||
                 [atom,charge,line].some((n,i)=>stroke(n)!==normal[i]))
                 errors.push(side+' did not clear');
         }

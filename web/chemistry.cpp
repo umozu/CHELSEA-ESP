@@ -126,7 +126,7 @@ Json predict(const Str& smiles, int nconf, const float* w) {
     return result;
 }
 
-Str thumbnail(const RWMol& m,const Ids& core={}) {
+Str thumbnail(const RWMol& m,const Ids& core={},Json* sites=nullptr) {
     Ids bonds;
     for(auto b:m.bonds()) {
         if(std::binary_search(core.begin(),core.end(),b->getBeginAtomIdx()) &&
@@ -141,6 +141,10 @@ Str thumbnail(const RWMol& m,const Ids& core={}) {
     opts.highlightColour={1.,.76,.18};
     if(!core.empty()) assignBWPalette(opts.atomColourPalette);
     draw.drawMolecule(m,&core,&bonds);
+    if(sites) for(int i:core) {
+        auto p=draw.getDrawCoords(i);
+        sites->push_back({p.x,p.y});
+    }
     draw.finishDrawing();
     return draw.getDrawingText();
 }
@@ -172,7 +176,7 @@ Json annotate(const Str& canonical,const Str& nearest,const Json& rules) {
         std::set<int> atoms(core.begin(),core.end());
         for(int i:core) for(auto a:full.atomNeighbors(full.getAtomWithIdx(i)))
             if(a->getAtomicNum()==1) atoms.insert(a->getIdx());
-        result["groups"].push_back({{"name",name},{"atoms",atoms},{"ring",ring},{"svg",thumbnail(*m,core)}});
+        result["groups"].push_back({{"name",name},{"atoms",atoms},{"ring",ring},{"core",core}});
     };
     std::vector<Ids> previous;
     for(const auto& rule:rules.at("patterns")) {
@@ -251,6 +255,28 @@ Json annotate(const Str& canonical,const Str& nearest,const Json& rules) {
     }
     draw.finishDrawing();
     result["drawing"]=draw.getDrawingText();
+    // Use the charge map's orientation. Show explicit H only for members
+    // of this group, so even two H on the same parent have separate sites.
+    for(auto& group:result["groups"]) {
+        Ids core=group["core"];
+        group.erase("core");
+        RWMol card(*m);
+        UINT_VECT parents(core.begin(),core.end());
+        MolOps::addHs(card,false,false,&parents);
+        Ids sites;
+        auto& coords=card.getConformer();
+        for(unsigned i=0;i<m->getNumAtoms();++i) coords.setAtomPos(i,conf.getAtomPos(i));
+        unsigned h=m->getNumAtoms();
+        // RDKit appends H in parent order. Keep the original prediction
+        // indices on the card, including isotopes already present in m.
+        for(int i:group["atoms"].get<Ids>()) {
+            unsigned local=i<m->getNumAtoms()?i:h++;
+            if(local>=card.getNumAtoms()) throw std::runtime_error("Missing thumbnail atom.");
+            coords.setAtomPos(local,conf.getAtomPos(i));
+            sites.push_back(local);
+        }
+        group["svg"]=thumbnail(card,sites,&group["sites"]);
+    }
     return result;
 }
 

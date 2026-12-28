@@ -24,12 +24,15 @@ for f in *.deb; do dpkg-deb -x "$f" deps; done
 source sdk/emsdk_env.sh
 export PATH="$B/deps/usr/bin:$PATH"
 embuilder build zlib
+# RDKit embeds source paths in diagnostics. Keep the machine's temporary
+# directory and the checkout location out of the published WebAssembly.
+MAP="-ffile-prefix-map=$B=/build"
 emcmake cmake -S rdkit -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DBoost_DIR="$B/deps/usr/lib/x86_64-linux-gnu/cmake/Boost-1.83.0" \
     -Dboost_headers_DIR="$B/deps/usr/lib/x86_64-linux-gnu/cmake/boost_headers-1.83.0" \
     -DEigen3_DIR="$B/deps/usr/share/eigen3/cmake" \
-    -DCMAKE_CXX_FLAGS="-fwasm-exceptions -I$B/deps/usr/include" \
-    -DCMAKE_C_FLAGS="-fwasm-exceptions -DCOMPILE_ANSI_ONLY" \
+    -DCMAKE_CXX_FLAGS="-fwasm-exceptions $MAP -I$B/deps/usr/include" \
+    -DCMAKE_C_FLAGS="-fwasm-exceptions $MAP -DCOMPILE_ANSI_ONLY" \
     -DFETCHCONTENT_SOURCE_DIR_CATCH2="$B/catch" -DFETCHCONTENT_SOURCE_DIR_BETTER_ENUMS="$B/better" \
     -DRDK_BUILD_PYTHON_WRAPPERS=OFF -DRDK_BUILD_CPP_TESTS=OFF -DRDK_BUILD_SWIG_WRAPPERS=OFF \
     -DRDK_BUILD_BOOST_PYTHON_WRAPPERS=OFF -DRDK_BUILD_THREADSAFE_SSS=OFF -DRDK_BUILD_MAEPARSER_SUPPORT=OFF \
@@ -39,6 +42,7 @@ emcmake cmake -S rdkit -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DRDK_USE_BOOST_IOSTREAMS=OFF -DRDK_USE_BOOST_SERIALIZATION=OFF -DRDK_OPTIMIZE_POPCNT=OFF
 cmake --build build -j "${JOBS:-8}" --target DistGeomHelpers Fingerprints Depictor Descriptors MolDraw2D
 em++ -std=c++20 -O3 -fwasm-exceptions -msimd128 -ffp-contract=off -DNDEBUG \
+  "$MAP" "-ffile-prefix-map=$R=." \
   -DBOOST_DISABLE_THREADS -DRDK_32BIT_BUILD -DRDK_HAS_EIGEN3 -DRDK_USE_STRICT_ROTOR_DEFINITION \
   -Irdkit/Code -Irdkit/External/RingFamilies/RingDecomposerLib/src/RingDecomposerLib \
   -isystem deps/usr/include -isystem deps/usr/include/eigen3 \
