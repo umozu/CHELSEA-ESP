@@ -1,0 +1,36 @@
+# Local environments, caches and editor files
+.venv/
+venv/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.gradio/
+.cache/
+.coverage
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+node_modules/
+
+# Local inputs, downloaded validation data and generated exports
+/data/
+/drugesp_data/
+/outputs/
+/results/
+*.log
+*.zip
+*.part
+*.sdf
+*.pqr
+*.xyz
+*.ply
+*.csv
+*.tsv
+*.pem
+*.key
+*.token
+secrets.toml

@@ -1,0 +1,75 @@
+.atom-browser {
+  color: var(--ink); background: var(--paper);
+  font: 14px/1.4 "Segoe UI", sans-serif;
+}
+.atom-browser [hidden] { display: none !important; }
+.atom-browser button:disabled { opacity: .5; cursor: default; }
+.atom-browser .row-count { font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.atom-browser .row-scroll {
+  margin-top: 12px; max-height: clamp(320px, 54vh, 535px); overflow: auto;
+  overflow-anchor: none;
+  border: 1px solid var(--line); border-radius: 12px; scroll-padding-top: 54px;
+}
+.atom-browser table {
+  width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--paper); text-align: left;
+}
+.atom-browser th, .atom-browser td {
+  padding: 8px 10px; white-space: nowrap; vertical-align: middle;
+  text-align: right; border: 0; border-bottom: 1px solid #eeeadd; line-height: 1.35;
+}
+.atom-browser th {
+  position: sticky; top: 0; z-index: 2; background: #f5f1df; color: #605942;
+  border-bottom-color: #dcd4b7; padding: 0;
+}
+.atom-browser th button {
+  width: 100%; padding: 11px 9px; display: flex; gap: 4px; align-items: center; justify-content: end;
+  text-align: inherit; background: transparent; border: none; font: 600 12px/1.3 "Segoe UI", sans-serif;
+  cursor: pointer; color: inherit; white-space: pre-line;
+}
+.atom-browser th button::after { content: '↕'; color: #a39a7d; font-size: 12px; }
+.atom-browser th[aria-sort="ascending"] button::after { content: '↑'; color: #7a5900; }
+.atom-browser th[aria-sort="descending"] button::after { content: '↓'; color: #7a5900; }
+.atom-browser th button:hover { background: #efe8c9; }
+.atom-browser :is(th,td):is(:nth-child(-n+3),:last-child) { text-align: left; }
+.atom-browser th:is(:nth-child(-n+3),:last-child) button { justify-content: start; }
+.atom-browser th:first-child, .atom-browser td:first-child { position: sticky; left: 0; z-index: 1; }
+.atom-browser th:first-child { z-index: 3; }
+.atom-browser td:first-child { padding: 0; }
+.atom-browser .row-pick {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px;
+  font: inherit; color: inherit; cursor: pointer; background: transparent; border: 0;
+}
+.atom-browser .row-pick::before {
+  content: ''; width: 14px; height: 14px; border: 1px solid #c5bd9e;
+  border-radius: 4px; background: var(--paper); flex-shrink: 0;
+}
+.atom-browser .row-pick[aria-pressed="true"]::before {
+  content: '✓'; border-color: #956e10; background: #946b0b; color: white;
+  font: bold 12px/14px "Segoe UI",sans-serif; text-align: center;
+}
+.atom-browser tbody tr { cursor: pointer; --row-bg: var(--paper); }
+.atom-browser tbody tr:nth-child(even) { --row-bg: #faf9f3; }
+.atom-browser tbody tr:hover { --row-bg: #fbf3d5; }
+.atom-browser tbody tr.pinned { --row-bg: #fff0b4; }
+.atom-browser tbody tr.pinned:hover { --row-bg: #ffe68a; }
+.atom-browser tbody tr.pinned td:first-child { box-shadow: inset 4px 0 #d6a41d; }
+.atom-browser tbody tr.preview:not(.pinned) { --row-bg: #d2f5eb; }
+.atom-browser tbody tr.preview td:first-child { box-shadow: inset 4px 0 #258e7c; }
+.atom-browser tbody tr.preview.pinned td {
+  box-shadow: inset 0 1.5px #459d88, inset 0 -1.5px #459d88;
+}
+.atom-browser tbody tr.preview.pinned td:first-child {
+  box-shadow: inset 4px 0 #258e7c, inset 7px 0 #d6a41d, inset 0 1.5px #459d88, inset 0 -1.5px #459d88;
+}
+.atom-browser tbody tr:last-child td { border-bottom: 0; }
+.atom-browser td { font-size: 13px; background: var(--row-bg); }
+.atom-browser td:nth-child(2), .atom-browser td:nth-child(4) { font-weight: 600; }
+.atom-browser td.negative { color: #9a3131; }
+.atom-browser td.positive { color: #225583; }
+.atom-browser td.flagged { color: #942461; font-size: 12px; white-space: normal; }
+.atom-browser button:focus-visible { outline: 2px solid #447568; outline-offset: -2px; }
+.atom-browser .row-hint { font-size: 12px; color: var(--soft-ink); margin-top: 10px; }
+.atom-browser .row-hint.preview { color: #18675c; font-weight: 600; }
+.atom-browser:fullscreen { padding: 22px; background: #fffefa; overflow: auto; }
+.atom-browser:fullscreen .row-scroll { max-height: calc(100vh - 155px); }

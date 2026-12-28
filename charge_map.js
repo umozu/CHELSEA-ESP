@@ -1,0 +1,173 @@
+// Gradio replaces the map after each prediction. Delegate events on its stable root.
+// A tab can disappear without a pointerout or focusout (especially after a tap).
+const mapObserver = new ResizeObserver(entries => {
+    for (const {target: map, contentRect} of entries) {
+        const site = map.querySelector('.site.current');
+        if (!site || !contentRect.width || !contentRect.height) clearAtom(map);
+        else positionCharge(map, site);
+    }
+});
+
+function clearAtom(map) {
+    const site = map.querySelector('.site.current');
+    mapObserver.unobserve(map);
+    if (!site) return;
+    site.classList.remove('current');
+    const pop = map.querySelector('.map-pop');
+    pop.hidden = true;
+    pop.textContent = '';
+    for (const field of map.querySelectorAll('[data-field]')) field.textContent = '—';
+}
+
+// Keep the single charge legible at any zoom and inside the visible scroll area.
+function positionCharge(map, site) {
+    const pop = map.querySelector('.map-pop');
+    if (pop.hidden) return;
+    const frame = map.querySelector('.map-window');
+    const bounds = frame.getBoundingClientRect();
+    const origin = map.getBoundingClientRect();
+    const atom = site.querySelector('.target').getBoundingClientRect();
+    const right = bounds.left + frame.clientWidth;
+    const bottom = bounds.top + frame.clientHeight;
+    if (atom.right < bounds.left || atom.left > right || atom.bottom < bounds.top || atom.top > bottom) {
+        return clearAtom(map);
+    }
+    const x = atom.left + (atom.width - pop.offsetWidth) / 2;
+    const above = atom.top - pop.offsetHeight - 5;
+    const y = above >= bounds.top ? above : atom.bottom + 5;
+    pop.style.left = Math.max(bounds.left, Math.min(x, right - pop.offsetWidth)) - origin.left + 'px';
+    pop.style.top = Math.min(y, bottom - pop.offsetHeight) - origin.top + 'px';
+}
+
+function inspectAtom(site) {
+    if (!site) return;
+    const map = site.closest('.charge-map');
+    const old = map.querySelector('.site.current');
+    if (old === site) return;
+    old?.classList.remove('current');
+    site.classList.add('current');
+    if (!old) mapObserver.observe(map);
+    for (const field of map.querySelectorAll('[data-field]')) {
+        const key = field.dataset.field;
+        field.textContent = site.dataset[key] + (key === 'q' ? ' e' : '');
+    }
+    const pop = map.querySelector('.map-pop');
+    pop.hidden = true;
+    if (!site.classList.contains('visible-charge')) {
+        pop.textContent = site.dataset.q + ' e';
+        pop.hidden = false;
+        positionCharge(map, site);
+    }
+}
+
+// The map can mount after the first 3D pick. Reapply the current selection both
+// on mount and when Gradio replaces the SVG for a different prediction.
+function bindMap() {
+    const map = element.querySelector('.charge-map');
+    if (!map) return;
+    const sites = map.querySelectorAll('.site, .leaders line');
+    const charges = map.querySelector('[data-mode="charges"]');
+    const numbers = map.querySelector('[data-mode="numbers"]');
+    const select = map.querySelector('[data-mode="select"]');
+    const clear = map.querySelector('[data-mode="clear"]');
+    const atoms = map.querySelectorAll('.site');
+    picks.bind('2d', map.dataset.selectionKey, reason => {
+        for (const atom of atoms) {
+            atom.classList.toggle('preview', picks.preview.has(Number(atom.dataset.atom)));
+        }
+        if (reason === 'preview') return;
+        clearAtom(map);
+        const numbered = picks.mode === 'numbers';
+        map.classList.toggle('show-numbers', numbered);
+        numbers.textContent = numbered ? 'Atom types' : 'Atom numbers';
+        charges.setAttribute('aria-pressed', String(picks.all));
+        charges.textContent = picks.all ? 'Hide all charges' : 'Show all charges';
+        select.disabled = !picks.canSelectAll;
+        clear.disabled = !picks.active;
+        for (const node of sites) {
+            const index = Number(node.dataset.atom);
+            const pinned = picks.selected.has(index);
+            node.classList.toggle('pinned', pinned);
+            node.classList.toggle('visible-charge', picks.visible(index));
+            if (node.classList.contains('site')) node.setAttribute('aria-pressed', String(pinned));
+        }
+    }, map.querySelector('.charge-sum'));
+}
+watch('value', bindMap);
+bindMap();
+
+function pickSite(site) {
+    if (picks.toggle(Number(site.dataset.atom))) inspectAtom(site);
+}
+
+function trackPointer(e) {
+    if (e.pointerType === 'touch') return;
+    const site = e.target.closest('.site');
+    if (site) return inspectAtom(site);
+    const map = e.target.closest('.charge-map');
+    if (map && map.querySelector('.site.current')) clearAtom(map);
+}
+element.addEventListener('pointerover', trackPointer);
+element.addEventListener('pointermove', trackPointer);
+element.addEventListener('focusin', e => inspectAtom(e.target.closest('.site')));
+for (const event of ['pointerout', 'focusout']) {
+    element.addEventListener(event, e => {
+        if (e.pointerType === 'touch') return;
+        const site = e.target.closest('.site.current');
+        if (site && !site.contains(e.relatedTarget)) clearAtom(site.closest('.charge-map'));
+    });
+}
+element.addEventListener('scroll', e => {
+    const site = e.target.querySelector('.site.current');
+    if (site) positionCharge(site.closest('.charge-map'), site);
+}, true);
+element.addEventListener('keydown', e => {
+    const site = e.target.closest('.site');
+    if (site && e.key === 'Escape') clearAtom(site.closest('.charge-map'));
+    if (site && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        if (!e.repeat) pickSite(site);
+    }
+});
+
+function zoom(map, action) {
+    const frame = map.querySelector('.map-window');
+    const svg = frame.querySelector('svg');
+    const current = svg.getBoundingClientRect();
+    const view = svg.viewBox.baseVal;
+    const ratio = view.width / view.height;
+    const width = Math.min(current.width, current.height * ratio);
+    const fit = Math.min(frame.offsetWidth, parseFloat(getComputedStyle(frame).maxHeight) * ratio);
+    let target = Math.min(2400, width * (action === 'in' ? 1.25 : 0.8));
+    if (action === 'labels') target = Math.max(width, view.width * 0.94);
+    if (action === 'fit' || target <= fit + 1) {
+        svg.style.removeProperty('width');
+        svg.style.removeProperty('max-height');
+        return;
+    }
+    const centerX = (frame.scrollLeft + frame.clientWidth / 2) / current.width;
+    const centerY = (frame.scrollTop + frame.clientHeight / 2) / current.height;
+    svg.style.width = target + 'px';
+    svg.style.maxHeight = 'none';
+    frame.scrollLeft = centerX * svg.clientWidth - frame.clientWidth / 2;
+    frame.scrollTop = centerY * svg.clientHeight - frame.clientHeight / 2;
+}
+
+element.addEventListener('click', e => {
+    const map = e.target.closest('.charge-map');
+    if (!map) return;
+    const site = e.target.closest('.site');
+    if (site) return pickSite(site);
+    clearAtom(map);
+    const button = e.target.closest('.map-tools button');
+    if (!button) return;
+    const mode = button.dataset.mode;
+    if (!mode) return zoom(map, button.dataset.zoom);
+    if (mode === 'select') picks.selectAll();
+    if (mode === 'clear') picks.clear();
+    if (mode === 'numbers') picks.toggleNames();
+    if (mode === 'charges') {
+        picks.toggleAll();
+        if (picks.all) zoom(map, 'labels');
+    }
+});

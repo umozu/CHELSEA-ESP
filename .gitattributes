@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+# Keep text assets reproducible for assets/SHA256SUMS on any platform.
+assets/*.json text eol=lf
+*.pt binary -filter
+*.npz binary -filter
+*.gz binary -filter
+*.png binary -filter
+*.ico binary -filter

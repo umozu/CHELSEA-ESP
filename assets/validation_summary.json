@@ -1,0 +1,270 @@
+{
+ "generated": "2026-10-20 20:53 Eastern Daylight Time",
+ "environment": {
+  "python": "3.12.15",
+  "torch": "2.14.1",
+  "rdkit": "2026.09.1",
+  "numpy": "2.5.4",
+  "hardware": "validation on CPU and on NVIDIA GeForce RTX 5080 (CUDA 13.4)"
+ },
+ "model": {
+  "source": "github.com/staradutt/DrugESP-149k SchNetHPC/schnet_chelpg_best.pt (MIT)",
+  "architecture": "PyG SchNet: 256 hidden, 256 filters, 6 interactions, 50 Gaussians, cutoff 5 A, max 32 neighbours; head 256-64-32-1 (SiLU); per-molecule mean shift to zero net charge",
+  "checkpoint_epoch": 99,
+  "checkpoint_val_mae_e": 0.012805737839327763
+ },
+ "reimplementation_checks": {
+  "neighbour_list_vs_cuda_kernel_loop": "40/40 molecules identical (5 of them contain atoms above the 32-neighbour cap)",
+  "charges_vs_pyg_schnet_reference_max_abs_diff_e": 0.0,
+  "charges_vs_pyg_n_atoms": 1562,
+  "esp_port_vs_repo_compute_vmin_vmax_max_abs_diff_kcal": 3.410605131648481e-13,
+  "stored_vmin_vmax_reproduced_max_abs_diff_kcal": {
+   "cosmo_radii": 7.318590178329032e-13,
+   "bondi_radii": 17.12501356599426,
+   "n_molecules": 300
+  },
+  "note_radii": "Stored vmin_kcal/vmax_kcal are reproduced with the COSMO radii of compute_surfce_extrema.py, not with Bondi radii as dataset_metadata.json states.",
+  "fda_file_stored_vmin_vmax_vs_recomputed_kcal": {
+   "n_molecules": 290,
+   "cosmo_median": 9.319982827417421,
+   "cosmo_max": 21.957595261577964,
+   "bondi_median": 0.2667298880587694,
+   "bondi_max": 9.099312326886349,
+   "note": "Drug_ESP_FDA.json vmin/vmax follow a Bondi-type surface (close to, not exactly, Bondi radii with the same point protocol); Drug_ESP_149k.json vmin/vmax use the COSMO radii exactly. The two files are not directly comparable."
+  }
+ },
+ "split": {
+  "train": 120742,
+  "val": 13415,
+  "test": 14917,
+  "rule": "MOSES train/test; val = 10% of MOSES train (np.random.seed(42)), as test_train_split.py"
+ },
+ "charges_test_split_dataset_geometry": {
+  "split": "test (MOSES test, held out)",
+  "n_mol": 14917,
+  "n_atoms": 596380,
+  "MAE_e": 0.012673469414612806,
+  "RMSE_e": 0.0278549619766216,
+  "R": 0.9960114256411775,
+  "max_abs_err_e": 2.866883984472275,
+  "cpu_seconds": 57.9,
+  "MAE_H": 0.005954032297892389,
+  "MAE_C": 0.020151306952044427,
+  "MAE_N": 0.01867339029515415,
+  "MAE_O": 0.008067048244227036,
+  "MAE_F": 0.005289577265923749,
+  "MAE_S": 0.01278030691684924,
+  "MAE_Cl": 0.005204759666248851,
+  "mol_MAE_median_e": 0.010517604340749631,
+  "mol_MAE_p95_e": 0.02668435110586122,
+  "dipole_mag_MAE_D": 0.2684229019718352,
+  "dipole_vec_RMSE_D": 0.6010160069896744,
+  "dipole_mag_MAE_D_DFTchelpg_vs_DFT": 1.791636828988526e-05
+ },
+ "geometry_regeneration_rdkit": {
+  "n_molecules": 300,
+  "identical_coordinates": 0,
+  "rmsd_median_A": 0.43071197238619596,
+  "rmsd_p90_A": 2.2838444986324933,
+  "mae_vs_dft_on_dataset_geometry_e": 0.013372286517080351,
+  "mae_vs_dft_on_regenerated_geometry_e": 0.020971930425982267,
+  "mae_model_regenerated_vs_model_dataset_geometry_e": 0.0115263386234444,
+  "note": "RDKit 2026.09.1 ETKDGv3(seed 42)+MMFF94 does not reproduce the dataset conformers; the extra error is the conformer dependence of CHELPG charges."
+ },
+ "atom_order": {
+  "canonical_order_equals_dataset_order": "300/300",
+  "random_permutation_mean_abs_dq_e": 0.001277690198147406,
+  "random_permutation_max_abs_dq_e": 0.5773074328899384
+ },
+ "esp_predicted_vs_dft_chelpg_charges_test": {
+  "n_mol": 2000,
+  "mean_points_per_mol": 2170.7585,
+  "ESP_MAE_kcal_mean": 0.9297239632376952,
+  "ESP_MAE_kcal_median": 0.8318568576451715,
+  "ESP_RMSE_kcal_mean": 1.1397501349171288,
+  "per_mol_R2_median": 0.9956120301203252,
+  "Vmin_MAE_kcal": 0.7924992297188654,
+  "Vmax_MAE_kcal": 1.0916661411732476,
+  "Vmin_bias_kcal": -0.11813556499323534,
+  "Vmax_bias_kcal": 0.06029885092505248,
+  "pooled_R2_first400": 0.9933081766773293,
+  "Vmin_range_dft": [
+   -76.1154578069017,
+   -24.825475036972776
+  ]
+ },
+ "esp_vs_orca_qm_500": {
+  "molecule_counts": {"train": 405, "val": 39, "test": 56},
+  "all_500": {
+   "n_points": 1082134,
+   "R2_chelpg_vs_qm": 0.9711030849349168,
+   "MAE_chelpg_vs_qm": 2.330088879974227,
+   "bias_chelpg_minus_qm": -1.5360625453982244,
+   "R2_schnet_vs_qm": 0.9664832750768942,
+   "MAE_schnet_vs_qm": 2.484593102176509,
+   "bias_schnet_minus_qm": -1.5589086572214563,
+   "MAE_schnet_vs_chelpg": 0.8755632479394012
+  },
+  "test_split_only": {
+   "n_points": 119233,
+   "R2_chelpg_vs_qm": 0.9722756839282072,
+   "MAE_chelpg_vs_qm": 2.3200217905323095,
+   "bias_chelpg_minus_qm": -1.524965646161531,
+   "R2_schnet_vs_qm": 0.9667274075345792,
+   "MAE_schnet_vs_qm": 2.51065284206018,
+   "bias_schnet_minus_qm": -1.532543132445972,
+   "MAE_schnet_vs_chelpg": 0.9475779496133101
+  },
+  "train_split_only": {
+   "n_points": 877429,
+   "R2_chelpg_vs_qm": 0.9710607674405448,
+   "MAE_chelpg_vs_qm": 2.3336404484614754,
+   "bias_chelpg_minus_qm": -1.5362896875597316,
+   "R2_schnet_vs_qm": 0.9668434059160371,
+   "MAE_schnet_vs_qm": 2.477795563280574,
+   "bias_schnet_minus_qm": -1.5580873818645333,
+   "MAE_schnet_vs_chelpg": 0.8553861191986999
+  }
+ },
+ "esp_vs_orca_qm_repo_reproduction": {
+  "repo_npz_R2": 0.9711031510304445,
+  "repo_npz_MAE_kcal": 2.3300871956580735,
+  "n_points": 1082134
+ },
+ "fda_external_set": {
+  "n": 1247,
+  "domain_levels": {
+   "rejected": 887,
+   "out-of-domain": 235,
+   "borderline": 94,
+   "in-domain": 31
+  },
+  "mae_by_level_dataset_geometry": {
+   "borderline": {
+    "count": 94,
+    "mean": 0.02814,
+    "median": 0.01992
+   },
+   "in-domain": {
+    "count": 31,
+    "mean": 0.01439,
+    "median": 0.01311
+   },
+   "out-of-domain": {
+    "count": 235,
+    "mean": 0.03142,
+    "median": 0.02753
+   }
+  },
+  "mae_all_passing_hard_rules_e": 0.029100134183931134
+ },
+ "gpu_check": {
+  "test_molecules": 14917,
+  "gpu_seconds": 1.94,
+  "cpu_seconds_8threads": 57.9,
+  "max_abs_diff_gpu_vs_cpu_e": 3.2186508178710938e-06,
+  "MAE_gpu_vs_dft_e": 0.01267346878754054,
+  "MAE_cpu_vs_dft_e": 0.012673469414612806,
+  "point_surface_esp_max_abs_diff_gpu_vs_cpu_kcal": 6.004086117172847e-13,
+  "mesh_vertex_max_abs_diff_gpu_vs_cpu_A": 0.00024890899658203125,
+  "neighbour_lists_gpu_eq_cpu": "40/40",
+  "latency_benchmark_diazepam": [
+   {
+    "device": "GPU",
+    "conformers_requested": 1,
+    "conformers": 1,
+    "mesh_spacing_A": 0.35,
+    "mesh_vertices": 3686,
+    "embed_ms": 18.6,
+    "charges_ms": 5.3,
+    "esp_points_ms": 1.7,
+    "esp_mesh_ms": 3.7,
+    "total_ms": 43.6
+   },
+   {
+    "device": "GPU",
+    "conformers_requested": 1,
+    "conformers": 1,
+    "mesh_spacing_A": 0.25,
+    "mesh_vertices": 7332,
+    "embed_ms": 16.1,
+    "charges_ms": 4.1,
+    "esp_points_ms": 1.4,
+    "esp_mesh_ms": 5.4,
+    "total_ms": 39.8
+   },
+   {
+    "device": "GPU",
+    "conformers_requested": 1,
+    "conformers": 1,
+    "mesh_spacing_A": 0.18,
+    "mesh_vertices": 14158,
+    "embed_ms": 17.1,
+    "charges_ms": 4.2,
+    "esp_points_ms": 1.6,
+    "esp_mesh_ms": 11.6,
+    "total_ms": 46.3
+   },
+   {
+    "device": "GPU",
+    "conformers_requested": 50,
+    "conformers": 2,
+    "mesh_spacing_A": 0.25,
+    "mesh_vertices": 7332,
+    "embed_ms": 269.5,
+    "charges_ms": 4.2,
+    "esp_points_ms": 1.1,
+    "esp_mesh_ms": 5.6,
+    "total_ms": 292.9
+   },
+   {
+    "device": "CPU",
+    "conformers_requested": 1,
+    "conformers": 1,
+    "mesh_spacing_A": 0.35,
+    "mesh_vertices": 3686,
+    "embed_ms": 17.9,
+    "charges_ms": 4.6,
+    "esp_points_ms": 1.1,
+    "esp_mesh_ms": 4.7,
+    "total_ms": 42.7
+   },
+   {
+    "device": "CPU",
+    "conformers_requested": 1,
+    "conformers": 1,
+    "mesh_spacing_A": 0.25,
+    "mesh_vertices": 7332,
+    "embed_ms": 18.7,
+    "charges_ms": 4.0,
+    "esp_points_ms": 1.1,
+    "esp_mesh_ms": 10.3,
+    "total_ms": 49.7
+   },
+   {
+    "device": "CPU",
+    "conformers_requested": 1,
+    "conformers": 1,
+    "mesh_spacing_A": 0.18,
+    "mesh_vertices": 14158,
+    "embed_ms": 19.6,
+    "charges_ms": 4.3,
+    "esp_points_ms": 1.4,
+    "esp_mesh_ms": 24.1,
+    "total_ms": 64.7
+   },
+   {
+    "device": "CPU",
+    "conformers_requested": 50,
+    "conformers": 2,
+    "mesh_spacing_A": 0.25,
+    "mesh_vertices": 7332,
+    "embed_ms": 297.4,
+    "charges_ms": 6.2,
+    "esp_points_ms": 1.1,
+    "esp_mesh_ms": 10.8,
+    "total_ms": 328.4
+   }
+  ]
+ }
+}

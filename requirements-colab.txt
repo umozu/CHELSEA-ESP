@@ -1,0 +1,10 @@
+# Common dependencies. Colab supplies PyTorch in its runtime.
+gradio==6.30.0
+rdkit==2026.9.1
+numpy>=1.26,<3
+pandas>=2.0,<4
+plotly>=5.22,<8
+scikit-image==0.26.0
+scipy>=1.11,<2
+requests>=2.32,<3
+huggingface-hub>=1.0,<3

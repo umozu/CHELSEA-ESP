@@ -1,0 +1,101 @@
+"""Local checks for CHELSEA downloads and the packaged model. No external services."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+
+import numpy as np
+from rdkit import Chem
+
+import app
+from chelpg_esp import DATASET_DOI, FULL_NAME, MODEL_REVISION, NAME, __version__
+from deploy_to_hf import FILES
+
+ROOT = Path(app.HERE)
+ASSETS = ROOT / "assets"
+DIAZEPAM = "CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1"
+ASPIRIN = "CC(=O)Oc1ccccc1C(=O)O"
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_asset_integrity(self):
+        manifest = (ASSETS / "SHA256SUMS").read_text(encoding="utf-8")
+        entries = dict(line.split("  ", 1)[::-1] for line in manifest.splitlines())
+        self.assertIn("schnet_chelpg_best.pt", entries)
+        self.assertIn("domain_reference.npz", entries)
+        self.assertIn("train_smiles.txt.gz", entries)
+        for name, expected in entries.items():
+            with self.subTest(asset=name):
+                self.assertEqual(hashlib.sha256((ASSETS / name).read_bytes()).hexdigest(), expected)
+
+    def test_brand_and_credits(self):
+        self.assertIn(f"<h1>{NAME}</h1>", app.HEADER)
+        self.assertIn(FULL_NAME, app.HEADER)
+        self.assertIn(f"Developed by [{app.SOFTWARE_AUTHOR}]", app.about_markdown())
+        self.assertIn(app.SOFTWARE_AUTHOR, (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn(DATASET_DOI, app.about_markdown())
+        self.assertIn(MODEL_REVISION, app.about_markdown())
+        self.assertIn("https://creativecommons.org/licenses/by/4.0/", app.about_markdown())
+        for name in ("README.md", "THIRD_PARTY_NOTICES.md", "CITATION.cff"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for marker in (NAME, MODEL_REVISION, DATASET_DOI):
+                self.assertIn(marker, text, name)
+        self.assertEqual(len(FILES), len(set(FILES)))
+        for name in FILES:
+            self.assertTrue((ROOT / name).is_file(), name)
+        for name in ("LICENSE", "LICENSE_DrugESP-149k.txt", "THIRD_PARTY_NOTICES.md"):
+            self.assertIn(name, FILES)
+
+    def test_single_molecule_exports(self):
+        prediction = app.PRED.run(DIAZEPAM)
+        self.assertTrue(prediction.ok)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(app.tempfile, "mkdtemp", return_value=tmp):
+                paths = [Path(p) for p in app.write_downloads(prediction)]
+            self.assertCountEqual([p.suffix for p in paths], [".sdf", ".pqr", ".xyz", ".csv", ".csv", ".ply", ".json"])
+            self.assertTrue(all(p.stat().st_size > 0 for p in paths))
+            result = json.loads(next(p for p in paths if p.suffix == ".json").read_text())
+            self.assertEqual(result["software"], f"{NAME} {__version__}")
+            self.assertEqual(result["software_author"], app.SOFTWARE_AUTHOR)
+            self.assertEqual(result["model_revision"], MODEL_REVISION)
+            self.assertEqual(result["dataset_doi"], DATASET_DOI)
+            self.assertAlmostEqual(sum(result["chelpg_charges_e"]), 0, places=4)
+            sdf = next(p for p in paths if p.suffix == ".sdf")
+            with Chem.SDMolSupplier(str(sdf), removeHs=False) as supplier:
+                mol = next(supplier)
+            self.assertEqual(mol.GetProp("software"), result["software"])
+            self.assertEqual(mol.GetProp("software_author"), app.SOFTWARE_AUTHOR)
+            self.assertEqual(mol.GetProp("model_revision"), MODEL_REVISION)
+            q = [atom.GetDoubleProp("CHELPG_charge") for atom in mol.GetAtoms()]
+            np.testing.assert_allclose(q, result["chelpg_charges_e"], atol=1e-7)
+
+    def test_batch_and_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp, "example.csv")
+            source.write_text(f"smiles,name\n{DIAZEPAM},Diazepam\n{ASPIRIN},Aspirin\n", encoding="utf-8")
+            with patch.object(app.tempfile, "mkdtemp", return_value=tmp):
+                df, paths, message, rows = app.batch_data("", str(source))
+            self.assertEqual(message, "1 of 2 predicted")
+            self.assertEqual(df["domain"].tolist(), ["in-domain", "rejected"])
+            self.assertEqual([Path(p).name for p in paths], ["batch_results.csv", "batch_charges.sdf"])
+            self.assertEqual(app.batch_list(rows).count("data-row="), 2)
+            with Chem.SDMolSupplier(paths[1], removeHs=False) as supplier:
+                entries = list(supplier)
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0].GetProp("software_author"), app.SOFTWARE_AUTHOR)
+            self.assertEqual(entries[0].GetProp("dataset_doi"), DATASET_DOI)
+            self.assertEqual(entries[0].GetProp("model_revision"), MODEL_REVISION)
+            self.assertEqual(entries[0].GetNumAtoms(), len(rows[0]["charges"]))
+            self.assertNotIn("charges", rows[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

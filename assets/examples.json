@@ -1,0 +1,90 @@
+[
+ {
+  "name": "diazepam",
+  "smiles": "CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1",
+  "level": "in-domain",
+  "max_sim": 0.75
+ },
+ {
+  "name": "sulfamethoxazole",
+  "smiles": "CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1",
+  "level": "in-domain",
+  "max_sim": 0.551
+ },
+ {
+  "name": "trimethoprim",
+  "smiles": "COC1=CC(CC2=CN=C(N)N=C2N)=CC(OC)=C1OC",
+  "level": "in-domain",
+  "max_sim": 0.725
+ },
+ {
+  "name": "flumazenil",
+  "smiles": "CCOC(=O)C1=C2CN(C)C(=O)C3=CC(F)=CC=C3N2C=N1",
+  "level": "in-domain",
+  "max_sim": 0.796
+ },
+ {
+  "name": "leflunomide",
+  "smiles": "CC1=C(C=NO1)C(=O)NC1=CC=C(C=C1)C(F)(F)F",
+  "level": "in-domain",
+  "max_sim": 0.651
+ },
+ {
+  "name": "mirtazapine",
+  "smiles": "CN1CCN2C(C1)C1=C(CC3=C2N=CC=C3)C=CC=C1",
+  "level": "in-domain",
+  "max_sim": 0.604
+ },
+ {
+  "name": "oxcarbazepine",
+  "smiles": "NC(=O)N1C2=CC=CC=C2C(=O)CC2=C1C=CC=C2",
+  "level": "in-domain",
+  "max_sim": 1.0
+ },
+ {
+  "name": "propranolol",
+  "smiles": "CC(C)NCC(O)COC1=C2C=CC=CC2=CC=C1",
+  "level": "borderline",
+  "max_sim": 0.531
+ },
+ {
+  "name": "letrozole",
+  "smiles": "N#CC1=CC=C(C=C1)C(N1C=NC=N1)C1=CC=C(C=C1)C#N",
+  "level": "borderline",
+  "max_sim": 0.758
+ },
+ {
+  "name": "fentanyl",
+  "smiles": "CCC(=O)N(C1CCN(CCC2=CC=CC=C2)CC1)C1=CC=CC=C1",
+  "level": "in-domain",
+  "max_sim": 0.462
+ },
+ {
+  "name": "aspirin (too small)",
+  "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+  "level": "rejected",
+  "max_sim": null,
+  "first_error": "Molecular weight 180.2 Da is outside the training range 250-350 Da."
+ },
+ {
+  "name": "nifedipine (nitro group = charged atoms)",
+  "smiles": "COC(=O)C1=C(C)NC(C)=C(C1C1=C(C=CC=C1)[N+]([O-])=O)C(=O)OC",
+  "level": "rejected",
+  "max_sim": null,
+  "first_error": "Formally charged atoms (N22(+1), O24(-1)). The training set has no charged atoms at all (n"
+ },
+ {
+  "name": "bromazepam (Br not in training set)",
+  "smiles": "O=C1CN=C(c2ccccn2)c2cc(Br)ccc2N1",
+  "level": "rejected",
+  "max_sim": null,
+  "first_error": "Element(s) Br not in the training set (allowed: H, C, N, O, F, S, Cl)."
+ },
+ {
+  "name": "sodium salicylate (salt)",
+  "smiles": "O=C([O-])c1ccccc1O.[Na+]",
+  "level": "rejected",
+  "max_sim": null,
+  "first_error": "2 disconnected fragments (salt or mixture). The training set has single molecules only; th"
+ }
+]

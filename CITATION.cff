@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "Please cite CHELSEA and the DrugESP dataset when using the model or its reference data."
+title: "CHELSEA: CHELPG-based Surface Electrostatics Analyzer"
+type: software
+authors:
+  - family-names: Ozuguzel
+    given-names: Umut
+    website: "https://github.com/umozu"
+repository-code: "https://github.com/umozu/CHELSEA-ESP"
+version: "0.1.0"
+license: MIT
+abstract: >-
+  CHELSEA predicts CHELPG partial charges from SMILES with a DrugESP SchNet
+  checkpoint. The app links atom and functional group selections across
+  a 2D drawing, a 3D electrostatic potential surface and an atom table.
+keywords:
+  - CHELPG
+  - electrostatic potential
+  - molecular visualization
+  - SchNet
+  - DrugESP
+references:
+  - type: data
+    title: "DrugESP: A Quantum Chemical Dataset of Electrostatic and Electronic Properties of Drug-like Molecules"
+    authors:
+      - family-names: Pattnaik
+        given-names: Taradutt
+      - family-names: Alpay
+        given-names: Pamir
+      - family-names: Ozuguzel
+        given-names: Umut
+    version: "v2.0"
+    year: 2026
+    doi: "10.5281/zenodo.21709579"
+    license: CC-BY-4.0
+  - type: software
+    title: "DrugESP-149k SchNet CHELPG checkpoint"
+    authors:
+      - family-names: Pattnaik
+        given-names: Taradutt
+    commit: b73c53986bb93233c28db603ab814e4d5f0161ed
+    repository-code: "https://github.com/staradutt/DrugESP-149k"
+    url: "https://github.com/staradutt/DrugESP-149k/blob/b73c53986bb93233c28db603ab814e4d5f0161ed/SchNetHPC/schnet_chelpg_best.pt"

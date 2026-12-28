@@ -1,0 +1,34 @@
+<section class="viewer3d">
+  <div class="map-tools">
+    <button type="button" data-action="surface">Hide ESP surface</button>
+    <button type="button" data-action="labels">Show all charges</button>
+    <button type="button" data-action="numbers">Atom numbers</button>
+    <div class="selection-tools">
+      <button type="button" data-action="select" disabled>Select all</button>
+      <button type="button" data-action="clear" disabled>Clear all</button>
+    </div>
+    <output class="charge-sum" aria-label="Selected CHELPG charge sum" title="Sum of the selected atoms’ unrounded CHELPG charges"></output>
+    <div class="zoom-tools">
+      <button type="button" data-action="out" aria-label="Zoom out">−</button>
+      <button type="button" data-action="fit" title="Reset rotation and zoom">Fit</button>
+      <button type="button" data-action="in" aria-label="Zoom in">+</button>
+      <button type="button" data-action="save" aria-label="Save 3D view as PNG" title="Save view as PNG">PNG</button>
+    </div>
+  </div>
+  <div class="gl-frame">
+    <canvas class="gl-model" tabindex="0" aria-label="3D molecular model. Drag or use arrow keys to rotate. Hover to inspect. Click or tap an atom to pin or remove its charge."></canvas>
+    <div class="gl-preview" aria-hidden="true"></div>
+    <canvas class="gl-notes" aria-hidden="true"></canvas>
+    <span class="gl-highlight" aria-hidden="true" hidden></span>
+    <span class="map-pop" hidden></span>
+    <span class="gl-status">Enter a valid SMILES to see the molecule</span>
+  </div>
+  <div class="gl-footer">
+    <div class="gl-hint">Drag to rotate · Shift-drag to pan · Click an atom to pin or unpin its charge</div>
+    <div class="atom-info" aria-live="polite">
+      <span>Atom type<strong></strong></span>
+      <span>Atom number<strong></strong></span>
+      <span>CHELPG charge<strong></strong></span>
+    </div>
+  </div>
+</section>

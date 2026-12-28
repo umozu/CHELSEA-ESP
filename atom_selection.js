@@ -1,0 +1,136 @@
+// Each Gradio view runs in its own scope and may mount on first use.
+// Keep the atom state on the workspace shared by the sidebar and the tabs.
+function createAtomSelection() {
+    const listeners = new Map();
+    const selected = new Set(), omitted = new Set(), preview = new Set();
+    let key = null, tableKey = null, table = null, renderTable = null;
+    let charges = [], showAll = false;
+    let refreshGroups = null;
+    function setPicked(i, picked) {
+        if (picked) {
+            selected.add(i);
+            omitted.delete(i);
+        } else {
+            selected.delete(i);
+            if (showAll) omitted.add(i);
+        }
+    }
+    function updateSums() {
+        // Accumulate raw scene values in atom order. Neither sorted table rows
+        // nor rounded drawing labels are a source of numerical charge data.
+        let text = '';
+        if (selected.size && charges.length) {
+            const total = charges.reduce((sum, q, i) => selected.has(i) ? sum + q : sum, 0);
+            const magnitude = Math.abs(total).toFixed(4);
+            const sign = magnitude === '0.0000' ? '' : total < 0 ? '−' : '+';
+            text = sign + magnitude + ' e';
+        }
+        for (const binding of listeners.values()) {
+            const value = binding.key === key ? text : '';
+            if (binding.output.textContent !== value) binding.output.textContent = value;
+        }
+    }
+    function notify(reason) {
+        if (reason !== 'preview') {
+            updateSums();
+            refreshGroups?.(key);
+        }
+        for (const binding of listeners.values()) {
+            if (binding.key === key) binding.refresh(reason);
+        }
+    }
+    return {
+        selected, preview, mode: '',
+        get canSelectAll() { return selected.size < charges.length; },
+        get all() { return showAll || (charges.length > 0 && selected.size === charges.length); },
+        get active() { return !!(selected.size || this.all || this.mode); },
+        visible(i) { return selected.has(i) || (this.all && !omitted.has(i)); },
+        observeGroups(refresh) {
+            refreshGroups = refresh;
+            refresh(key);
+        },
+        // A preview highlights the same IDs in every view without changing
+        // the actual selection, charge totals or the checked state of a card.
+        previewGroup(indices = []) {
+            if (!indices.length && !preview.size) return;
+            preview.clear();
+            for (const i of indices) {
+                if (Number.isInteger(i) && i >= 0 && i < charges.length) preview.add(i);
+            }
+            notify('preview');
+        },
+        // The table can first mount after the user has already picked atoms.
+        observeTable(render) {
+            renderTable = render;
+            if (tableKey === key) render(key, table);
+        },
+        setTable(id, data) {
+            if (id !== key) return;
+            if (tableKey === id && JSON.stringify(data) === JSON.stringify(table)) return;
+            tableKey = id;
+            table = data;
+            listeners.delete('atoms');
+            renderTable?.(id, table);
+        },
+        bind(view, id, refresh, output, atoms) {
+            // Views of the same prediction carry an identical key and can mount in any order.
+            listeners.set(view, {key: id, refresh, output});
+            const firstCharges = !charges.length && atoms?.length;
+            if (atoms) charges = atoms.map(atom => atom.q);
+            else if (key !== id) charges = [];
+            if (key !== id) {
+                key = id;
+                // A new 2D result may arrive before the matching table.
+                if (tableKey !== id) this.setTable(id, null);
+                this.clear();
+            } else if (firstCharges) {
+                // Enable Select all if the map mounted before the scene arrived.
+                notify('mount');
+            } else {
+                updateSums();
+                refresh('mount');
+            }
+        },
+        toggle(i) {
+            setPicked(i, !selected.has(i));
+            notify('pick');
+            return selected.has(i);
+        },
+        toggleGroup(indices) {
+            if (!indices.length || indices.some(i => !Number.isInteger(i) || i < 0 || i >= charges.length)) return;
+            preview.clear();
+            const add = !indices.every(i => selected.has(i));
+            for (const i of indices) setPicked(i, add);
+            notify('group');
+        },
+        selectAll() {
+            if (!this.canSelectAll) return;
+            // Use the whole molecule even when the table is sorted or filtered.
+            showAll = false;
+            omitted.clear();
+            selected.clear();
+            for (const i of charges.keys()) selected.add(i);
+            notify('select');
+        },
+        toggleAll() {
+            showAll = !this.all;
+            if (!showAll) selected.clear();
+            omitted.clear();
+            notify('charges');
+        },
+        toggleNames() {
+            this.mode = this.mode === 'numbers' ? 'types' : 'numbers';
+            notify('names');
+        },
+        clear() {
+            preview.clear();
+            selected.clear();
+            omitted.clear();
+            this.mode = '';
+            showAll = false;
+            notify('clear');
+        }
+    };
+}
+const selectionHost = element.closest('#workspace') || element.getRootNode();
+const picks = selectionHost[Symbol.for('chelpg.atomSelection')] ??= createAtomSelection();

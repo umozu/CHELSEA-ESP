@@ -1,0 +1,22 @@
+<section class="atom-browser">
+  <div class="map-tools">
+    <span class="row-count" role="status" aria-live="polite"></span>
+    <button type="button" data-action="filter" aria-pressed="false" disabled>Selected only</button>
+    <div class="selection-tools">
+      <button type="button" data-mode="select" disabled>Select all</button>
+      <button type="button" data-mode="clear" disabled>Clear all</button>
+    </div>
+    <output class="charge-sum" aria-label="Selected CHELPG charge sum" title="Sum of the selected atoms’ unrounded CHELPG charges"></output>
+    <div class="zoom-tools">
+      <button type="button" data-action="copy" disabled>Copy table</button>
+      <button type="button" data-action="expand" disabled>Fullscreen</button>
+    </div>
+  </div>
+  <div class="row-scroll" hidden>
+    <table aria-label="Atoms and CHELPG charges">
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row-hint">Enter a valid SMILES to see the atoms.</div>
+</section>

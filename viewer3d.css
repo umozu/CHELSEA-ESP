@@ -1,0 +1,41 @@
+.viewer3d .map-tools { gap: 6px; }
+.viewer3d .map-tools button { font-size: 13px; padding-inline: 8px; min-height: 35px; }
+.viewer3d .zoom-tools button { min-width: 32px; padding-inline: 6px; }
+.viewer3d button[data-action="surface"] { background: #f8df87; border-color: #ecd172; }
+.viewer3d button[data-action="numbers"] { min-width: 8.5em; }
+.viewer3d button[data-action="clear"]:enabled { border-color: #c1ab65; background: #fff6d6; }
+.viewer3d button[data-action="clear"]:enabled:hover { background: #ffeba0; }
+.viewer3d .gl-hint { padding: 0 8px; }
+.viewer3d button:disabled { opacity: .5; cursor: default; }
+.viewer3d .gl-frame {
+  position: relative; margin: 10px 0; border-radius: 14px; overflow: hidden;
+  height: clamp(370px, 54vh, 620px); background: #fffefa; box-shadow: 0 0 0 1px #eae4d6;
+}
+.viewer3d .gl-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.viewer3d .gl-model { touch-action: none; cursor: grab; }
+.viewer3d .gl-model:focus-visible { outline: 2px solid #447568; outline-offset: -3px; }
+.viewer3d .gl-model:active { cursor: grabbing; }
+.viewer3d .gl-preview { position: absolute; inset: 0; pointer-events: none; }
+.viewer3d .gl-preview span {
+  position: absolute; transform: translate(-50%,-50%); box-sizing: border-box;
+  border-radius: 50%; border: 3px solid #75f2d5;
+  box-shadow: 0 0 0 1.5px #155d55, inset 0 0 0 1px #155d55;
+}
+.viewer3d .gl-highlight {
+  position: absolute; pointer-events: none; transform: translate(-50%,-50%);
+  border: 2px solid #ffdb65; border-radius: 50%; box-shadow: 0 0 0 1px #584418a8;
+}
+.viewer3d .gl-notes, .viewer3d .gl-status, .viewer3d .gl-hint { pointer-events: none; }
+.viewer3d .gl-status, .viewer3d .gl-hint {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+  font-size: 13px; color: #726b56;
+}
+.viewer3d .gl-footer { position: relative; }
+.viewer3d .atom-info strong { min-height: 1lh; white-space: nowrap; }
+.viewer3d [hidden], .viewer3d.inspecting .gl-hint { display: none !important; }
+.viewer3d:not(.inspecting) .atom-info { visibility: hidden; }
+.viewer3d .gl-frame.dark { background: #151a20; }
+.viewer3d .dark .gl-status { color: #efebe3; }
+@media(max-width: 550px) {
+  .viewer3d .gl-frame { height: clamp(330px, 48vh, 440px); }
+}
