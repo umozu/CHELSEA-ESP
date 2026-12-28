@@ -1,8 +1,14 @@
 # CHELSEA in the browser
 
-The web client runs on the visitor's CPU in a Web Worker. It has no prediction API, analytics, login or server-side storage. All scripts, model weights and reference data are served by the same GitHub Pages site. The application does not include SMILES in URLs, logs or requests. The browser can cache the static assets. Normal page requests go to GitHub Pages.
+The web client runs on the visitor's CPU in a Web Worker. It has no prediction API, analytics, login or server-side storage. All scripts, model weights and reference data are served by the same GitHub Pages site. Direct SMILES and batch files stay on the device. The browser can cache the static assets. Only an explicit name or CID search contacts PubChem.
 
 [Launch CHELSEA](https://umozu.github.io/CHELSEA-ESP/) · [Cite the paper, software and data](../README.md#how-to-cite)
+
+## Name search
+
+[The shared search control](../name_search.js) submits a name or CID to [PubChem PUG REST](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest-tutorial) only on **Find & view** or Enter. The POST contains one field. The control requests the title, molecular formula and SMILES, retaining stereochemistry where specified. It uses no connectivity-only substitute. The user chooses among multiple records before a prediction runs. SMILES edits cancel pending lookups and remove the linked CID.
+
+The worker passes the resolved SMILES through the same checks as a pasted molecule. When a named structure cannot be predicted, RDKit can draw a 2D preview for up to 160 parsed atoms. A single connected structure with supported preview elements, at most 42 heavy atoms, 64 atoms including H and 96 bonds can also use an illustrative ETKDGv3 conformer. This preview has no predicted electrostatics or charge exports. Search accepts up to 300 characters and the browser engine accepts up to 512 SMILES characters.
 
 ## How predictions work
 
@@ -41,6 +47,8 @@ python -m http.server 8080 --bind 127.0.0.1 --directory ../chelsea-pages
 Open [localhost](http://127.0.0.1:8080/) in a modern browser. The static site requires HTTPS or localhost for asset verification, WebAssembly SIMD and exception handling, and gzip decompression streams. WebGL 2 enables the 3D view. The 2D map, table and downloads remain usable without WebGL.
 
 For browser checks, install Node.js 24 and Playwright Core in a test environment. Set `CHROME_PATH` to Chrome, `TEST_OUTPUT` to a separate temporary directory and run `node web/test-browser.cjs ../chelsea-pages`. The test starts an ephemeral local server. Set `CHELSEA_URL` to the deployed URL with its trailing slash to check the public site instead. The tests use only public example structures.
+
+Run `node web/test-search.cjs ../chelsea-pages` for name search, stereochemistry, preview rotation, no matches, service interruptions, multiple records and cancellation. By default it intercepts PubChem requests with local fixtures. Set `CHELSEA_LIVE_NAMES=1` to look up four public examples. This check also works with `CHELSEA_URL` set to the local Gradio server.
 
 The [gh-pages branch](https://github.com/umozu/CHELSEA-ESP/tree/gh-pages) contains only the packaged static files and their checksums. Source changes on main need a fresh build and a separate publication of the checked output. Keep runtime licenses and the model and dataset notices with the build.
 

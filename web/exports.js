@@ -21,6 +21,7 @@ function csv(rows) {
 function sdf(d) {
     const name=(d.name || d.canonical).replace(/[\x00-\x1F]/g,' ').replaceAll('$$$$','').slice(0,160);
     const props={...spec.provenance,canonical_smiles:d.canonical,domain_level:d.level,
+        ...(d.cid?{pubchem_cid:d.cid}:{}),
         model:'DrugESP-149k SchNet CHELPG (B3LYP/6-31G* target)',
         geometry:'RDKit ETKDGv3 (seed 42) + MMFF94',surface_radii:d.radii,
         Vmin_kcal_mol:d.extrema[0].value.toFixed(3),Vmax_kcal_mol:d.extrema[1].value.toFixed(3),
@@ -32,6 +33,7 @@ function sdf(d) {
 }
 function summary(d) {
     return {...spec.provenance,input_smiles:d.smiles,canonical_smiles:d.canonical,domain_level:d.level,
+        ...(d.cid?{pubchem_cid:d.cid,compound_name:d.name}:{}),
         domain_errors:[],domain_warnings:d.warnings,geometry_notes:d.notes,max_tanimoto_to_training:d.similarity,
         nearest_training_molecules:d.neighbors,species:d.species,coords_A:d.coords,chelpg_charges_e:d.q,
         n_conformers:d.chargesAll.length,display_conformer_index:d.best,mmff_energies_kcal_mol:d.energies,

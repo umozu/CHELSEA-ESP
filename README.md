@@ -8,7 +8,7 @@ python_version: "3.12"
 app_file: app.py
 pinned: false
 license: mit
-short_description: Explore CHELPG charges and electrostatic potential from SMILES
+short_description: Explore CHELPG charges and ESP by molecule name or SMILES
 ---
 
 # CHELSEA
@@ -17,9 +17,9 @@ short_description: Explore CHELPG charges and electrostatic potential from SMILE
 
 ## [Open CHELSEA in your browser ↗](https://umozu.github.io/CHELSEA-ESP/)
 
-No installation or sign-in is required. The app opens with diazepam ready to explore. Paste a SMILES string and click **Predict charges & ESP**, or choose **Batch** to process a list.
+No installation or sign-in is required. Type **lorazepam** in **Molecule name** and press **Enter** or click **Find & view**. CHELSEA fills in the SMILES and opens the molecule. You can also paste a SMILES and click **Predict charges & ESP**, or choose **Batch** to process a list.
 
-The first visit loads about 16 MB of software, model weights and reference data. Predictions run on your device. Your SMILES and batch files stay in the browser.
+The first visit loads about 16 MB of software, model weights and reference data. Predictions run on your device. Name searches send the submitted name or CID to [PubChem](https://pubchem.ncbi.nlm.nih.gov/). For private structures, use the SMILES or Batch input. Both stay in your browser on the public site.
 
 By [Umut Ozuguzel](https://github.com/umozu) · [How to cite](#how-to-cite)
 
@@ -60,6 +60,14 @@ python app.py
 Open [http://127.0.0.1:7860](http://127.0.0.1:7860) in a browser with WebGL 2. Stop the server with **Ctrl+C**. If the port is busy, use `python app.py --port 7862`.
 
 The app runs on CPU and uses CUDA when available. For NVIDIA acceleration, install a compatible [PyTorch](https://pytorch.org/get-started/locally/) CUDA build of the version in [requirements.txt](requirements.txt) before installing the remaining requirements. Use `python app.py --cpu` to force CPU inference. The browser renders the surface independently of the inference device.
+
+## Find a molecule
+
+Enter a common name, chemical name or PubChem identifier such as `CID 3958`. When several records match, choose one from the list. Use the linked **PubChem CID** to check the compound, stereochemistry and salt form. The SMILES remains editable. Changing it clears the PubChem association.
+
+CHELSEA automatically predicts charges and ESP for supported structures. Try **caffeine** to see how the app handles a molecule outside the [model limits](#scope-and-accuracy). You get a rotatable 3D structure and a 2D drawing without predicted charges. Salts, larger molecules and structures without a suitable 3D conformer use a 2D preview when possible. CHELSEA preserves the retrieved chemical form.
+
+Name search needs an internet connection. If PubChem is unavailable, an exact match to a built-in example still works. A successful PubChem lookup adds `pubchem_cid` to the single-molecule SDF and JSON.
 
 ## Try diazepam
 

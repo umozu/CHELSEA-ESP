@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -113,6 +114,47 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(entries[0].GetProp("model_revision"), MODEL_REVISION)
             self.assertEqual(entries[0].GetNumAtoms(), len(rows[0]["charges"]))
             self.assertNotIn("charges", rows[1])
+
+    def test_resolved_structure_and_exports(self):
+        settings = (1, app.STANDARD, "Auto (symmetric)", 40, .65, True, False, False, app.COSMO, False)
+        record = SimpleNamespace(smiles="CC(C)NC[C@@H](COC1=CC=CC2=CC=CC=C21)O",
+                                 name="Levopropranolol", cid=91536)
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(app.tempfile, "mkdtemp", return_value=tmp):
+                result = app.on_lookup(*settings, record)
+            self.assertEqual(result[9], record.smiles)
+            self.assertIn(record.name, result[1])
+            self.assertIn("@", result[8].report.canonical_smiles)
+            paths = [Path(p) for p in result[7]]
+            summary = json.loads(next(p for p in paths if p.suffix == ".json").read_text())
+            self.assertEqual(summary["pubchem_cid"], record.cid)
+            self.assertEqual(summary["compound_name"], record.name)
+            self.assertEqual(summary["input_smiles"], record.smiles)
+            sdf = next(p for p in paths if p.suffix == ".sdf")
+            with Chem.SDMolSupplier(str(sdf), removeHs=False) as supplier:
+                mol = next(supplier)
+                self.assertEqual(mol.GetProp("pubchem_cid"), str(record.cid))
+                q = [atom.GetDoubleProp("CHELPG_charge") for atom in mol.GetAtoms()]
+                np.testing.assert_allclose(q, summary["chelpg_charges_e"], atol=1e-7)
+            with patch.object(app.tempfile, "mkdtemp", return_value=tmp):
+                changed = app.on_predict(DIAZEPAM, *settings, source=result[-1])
+            json_path = next(p for p in map(Path, changed[7]) if p.suffix == ".json")
+            self.assertNotIn("pubchem_cid", json.loads(json_path.read_text()))
+
+    def test_lookup_preview_has_no_predictions(self):
+        settings = (1, app.STANDARD, "Auto (symmetric)", 40, .65, True, False, False, app.COSMO, False)
+        for smiles, name, geometry in [(ASPIRIN, "Aspirin", True), ("[Na+].[Cl-]", "Salt", False)]:
+            record = SimpleNamespace(smiles=smiles, name=name, cid=None)
+            result = app.on_lookup(*settings, record)
+            preview = json.loads(result[2])
+            self.assertTrue(preview["preview"])
+            self.assertEqual(preview["name"], name)
+            self.assertIn("<svg", preview["svg"])
+            self.assertEqual("geometry" in preview, geometry)
+            self.assertNotIn("charges", preview)
+            self.assertIsNone(result[7])
+            self.assertIsNone(result[8])
+            self.assertEqual(result[9], smiles)
 
 
 if __name__ == "__main__":

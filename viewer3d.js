@@ -52,7 +52,9 @@ void main() {
             }
         }
     }
-    if (shell < -1e3) { pixel = vec4(background,1.); return; }
+    // A structure-only drawing has no ESP shell. A pixel outside the atom
+    // spheres can still lie on a bond between them.
+    if (opacity>0. && shell < -1e3) { pixel = vec4(background,1.); return; }
     if (molecule) {
         // Front root of a cylinder along the 3D bond, clipped at the atom centers.
         for (int i=0; i<m; i++) {
@@ -98,6 +100,31 @@ const canvas = find('.gl-model'), overlay = find('.gl-notes'), ctx = overlay.get
 const status = find('.gl-status'), tip = find('.map-pop');
 const fields = root.querySelectorAll('.atom-info strong');
 const action = key => find('[data-action="' + key + '"]');
+const normalHint = find('.gl-hint').textContent, normalLabel = canvas.getAttribute('aria-label');
+// A preview has coordinates and element colors only. Keep it entirely
+// outside the charge, ESP and atom-selection paths.
+function previewScene(data) {
+    const {coords=[],species=[],bonds=[]}=data.geometry || {};
+    const center=[0,1,2].map(j=>coords.reduce((s,p)=>s+p[j],0)/(coords.length || 1));
+    const colors={H:[232,230,218],C:[75,77,83],N:[57,97,206],O:[211,58,53],F:[117,189,104],
+        Cl:[49,167,73],S:[226,180,40],P:[233,131,44],Br:[153,57,35],I:[126,74,167],
+        B:[228,155,151],Si:[203,165,115]};
+    const atoms=species.map((symbol,i)=>({
+        p:coords[i].map((x,j)=>x-center[j]),symbol,type:symbol,color:colors[symbol] || [140,136,130],
+        ball:symbol==='H' ? .24 : symbol==='C' ? .38 : .4, r:0
+    }));
+    return {...data,atoms,bonds,axes:[[1,0,0],[0,1,0],[0,0,1]],molecule:true,limit:1,factor:0};
+}
+function previewMode(drawing) {
+    root.classList.toggle('drawing-only',drawing);
+    find('.structure-image').hidden=!drawing;
+    action('geometry').setAttribute('aria-pressed',String(!drawing));
+    action('drawing').setAttribute('aria-pressed',String(drawing));
+    clearHover();
+    if(!drawing) redraw();
+}
+action('geometry').onclick=()=>previewMode(false);
+action('drawing').onclick=()=>previewMode(true);
 const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, preserveDrawingBuffer:true, depth:false});
 const dot = (a,b) => a.reduce((s,v,j)=>s+v*b[j],0);
 const plus = (a,b,t) => a.map((v,j)=>v + t*b[j]);
@@ -153,7 +180,7 @@ function renderModel() {
     gl.uniform4fv(u.spheres,points.flatMap((p,i)=>[...p,model.atoms[i].r]));
     gl.uniform4fv(u.balls,model.atoms.flatMap(a=>[...a.color.map(x=>x/255),a.ball]));
     const q = new Float32Array(64), edges = new Int32Array(192);
-    q.set(model.atoms.map(a=>a.q));
+    if(!model.preview) q.set(model.atoms.map(a=>a.q));
     edges.set(model.bonds.flat());
     gl.uniform4fv(u.charge,q);
     gl.uniform4iv(u.edges,edges);
@@ -363,8 +390,8 @@ function inspect(e,pick=false) {
     const label=labelHits.find(([px,py,w])=>Math.abs(px-x)<=w/2 && Math.abs(py-y)<=10);
     if(label) atom=label[3];
     if(atom>=0) {
-        if(pick && !picks.toggle(atom)) return;
-        const a=model.atoms[atom], [px,py]=screen(points[atom]), q=signed(a.q)+' e';
+        if(pick && !model.preview && !picks.toggle(atom)) return;
+        const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
         if(fields[1].textContent!==String(atom)) {
             fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
             root.classList.add('inspecting');
@@ -373,7 +400,7 @@ function inspect(e,pick=false) {
             highlight.style.width=highlight.style.height=(r*2+6)+'px';
             highlight.hidden=selected.has(atom);
             tip.hidden=true;
-            if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q);
+            if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
         }
     } else {
         clearHover();
@@ -438,6 +465,10 @@ function redraw() {
 function toolbar() {
     const ready=!!model?.atoms.length && !error;
     for(const btn of root.querySelectorAll('button')) btn.disabled=!ready;
+    if(model?.preview) {
+        find('.structure-modes').hidden=!ready;
+        if(!ready) previewMode(true);
+    }
     action('surface').textContent=surface?'Hide ESP surface':'Show ESP surface';
     action('labels').textContent=picks.all?'Hide all charges':'Show all charges';
     action('numbers').textContent=picks.mode==='numbers'?'Atom types':'Atom numbers';
@@ -468,13 +499,31 @@ function reset() {
     redraw();
 }
 function update() {
-    const data=JSON.parse(props.value || '{"atoms":[]}');
+    let data=JSON.parse(props.value || '{"atoms":[]}');
+    const preview=!!data.preview, image=find('.structure-image');
+    root.classList.toggle('only-structure',preview);
+    find('.structure-header').hidden=!preview;
+    image.hidden=!preview;
+    find('.gl-hint').textContent=preview?'Drag to rotate · Illustrative RDKit conformer':normalHint;
+    canvas.setAttribute('aria-label',preview?'3D structure preview. Drag or use arrow keys to rotate.':normalLabel);
+    if(preview) {
+        data=previewScene(data);
+        find('.structure-title strong').textContent=data.name;
+        find('.structure-reason').textContent=data.reason;
+        image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.svg);
+        image.alt='2D structure of '+data.name;
+        previewMode(!data.atoms.length || !!error);
+    } else {
+        image.removeAttribute('src');
+        root.classList.remove('drawing-only');
+    }
     const changed=data.selectionKey!==model?.selectionKey;
     const pose=changed || !!model?.dipole!==!!data.dipole;
     model=data;
     clearHover(); drag=null;
-    if(changed || !data.molecule) surface=true;
-    picks.bind('3d',data.selectionKey || null,syncScene,find('.charge-sum'),data.atoms);
+    if(preview) surface=false;
+    else if(changed || !data.molecule) surface=true;
+    picks.bind('3d',data.selectionKey || null,syncScene,find('.charge-sum'),preview?[]:data.atoms);
     picks.setTable(data.selectionKey || null,data.table || null);
     if(!data.atoms.length || error) return;
     arrow=null;
@@ -501,9 +550,10 @@ function save() {
     const pen=out.getContext('2d');
     pen.drawImage(canvas,0,0); pen.drawImage(overlay,0,0);
     const link=document.createElement('a');
-    link.download='CHELPG-3D.png'; link.href=out.toDataURL('image/png'); link.click();
+    link.download=model.preview?'CHELSEA-structure.png':'CHELPG-3D.png';
+    link.href=out.toDataURL('image/png'); link.click();
 }
-action('surface').onclick=()=>{ surface=!surface; toolbar(); redraw(); };
+action('surface').onclick=()=>{ if(!model.preview) { surface=!surface; toolbar(); redraw(); } };
 action('labels').onclick=()=>picks.toggleAll();
 action('numbers').onclick=()=>picks.toggleNames();
 action('select').onclick=()=>picks.selectAll();

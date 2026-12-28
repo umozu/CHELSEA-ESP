@@ -13,7 +13,7 @@ async function load(name) {
     return bytes;
 }
 
-let evaluate, depict, domain, weights;
+let evaluate, depict, preview, domain, weights;
 let batch=[], stopped=false;
 const rules=JSON.stringify({patterns:spec.patterns,rings:spec.rings});
 
@@ -33,6 +33,7 @@ async function initialize() {
     engine.HEAPU8.set(new Uint8Array(model),weights);
     evaluate=engine.cwrap('evaluate','string',['string','number','number']);
     depict=engine.cwrap('depict','string',['string','string','string']);
+    preview=engine.cwrap('preview','string',['string']);
     domain=unpackReference(ref,smiles);
     postMessage({type:'ready'});
 }
@@ -80,6 +81,13 @@ self.onmessage=async ({data})=>{
         if(data.type==='show') display(batch[data.index],data.index);
         if(data.type==='stop') stopped=true;
     } catch(e) {
+        if(data.type==='predict' && data.item.lookup) {
+            const drawing=JSON.parse(preview(data.item.smiles));
+            if(drawing.svg) {
+                postMessage({type:'preview',drawing,name:data.item.name,reason:e.message});
+                return;
+            }
+        }
         postMessage({type:'error',message:e.message || 'Could not compute this molecule.'});
     }
 };

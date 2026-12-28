@@ -254,6 +254,49 @@ Json annotate(const Str& canonical,const Str& nearest,const Json& rules) {
     return result;
 }
 
+// Preview a resolved structure independently of the charge model. Never
+// remove fragments or neutralize atoms to force a prediction.
+Json structurePreview(const Str& smiles) {
+    auto m=parse(smiles);
+    if(m->getNumAtoms()>160) throw std::invalid_argument("Structure too large for a preview.");
+    RDDepict::compute2DCoords(*m);
+    MolDraw2DSVG draw(820,480);
+    draw.drawOptions().clearBackground=false;
+    draw.drawOptions().padding=.08;
+    draw.drawOptions().bondLineWidth=2.6;
+    draw.drawMolecule(*m);
+    draw.finishDrawing();
+    Json result={{"svg",draw.getDrawingText()}};
+    // A single illustrative ETKDG conformer, bounded by the WebGL scene's
+    // atom and edge limits. A salt or failed embedding stays a 2D drawing.
+    std::vector<int> fragments;
+    if(MolOps::getMolFrags(*m,fragments)!=1 || m->getNumHeavyAtoms()>42) return result;
+    try {
+        m->clearConformers();
+        MolOps::addHs(*m);
+        if(m->getNumAtoms()<2 || m->getNumAtoms()>64 || m->getNumBonds()>96) return result;
+        for(auto a:m->atoms()) {
+            static const std::set<int> supported={1,5,6,7,8,9,14,15,16,17,35,53};
+            if(!supported.count(a->getAtomicNum())) return result;
+        }
+        auto params=DGeomHelpers::ETKDGv3;
+        params.randomSeed=42;
+        params.numThreads=1;
+        params.maxIterations=40;
+        auto id=DGeomHelpers::EmbedMolecule(*m,params);
+        if(id<0) return result;
+        Json geometry;
+        for(auto& p:m->getConformer(id).getPositions()) {
+            if(!std::isfinite(p.x+p.y+p.z)) return result;
+            geometry["coords"].push_back({p.x,p.y,p.z});
+        }
+        for(auto a:m->atoms()) geometry["species"].push_back(a->getSymbol());
+        for(auto b:m->bonds()) geometry["bonds"].push_back({b->getBeginAtomIdx(),b->getEndAtomIdx()});
+        result["geometry"]=geometry;
+    } catch(...) { /* Keep the original drawing. */ }
+    return result;
+}
+
 template<class F> const char* run(F operation) {
     static Str out;
     try { out=operation().dump(); }
@@ -264,6 +307,9 @@ template<class F> const char* run(F operation) {
 } // namespace
 
 extern "C" {
+EMSCRIPTEN_KEEPALIVE const char* preview(const char* smiles) {
+    return run([&]{ return structurePreview(smiles); });
+}
 EMSCRIPTEN_KEEPALIVE const char* evaluate(const char* smiles,int nconf,const float* weights) {
     return run([&]{ return predict(smiles,nconf,weights); });
 }

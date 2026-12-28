@@ -1,4 +1,20 @@
 .viewer3d .map-tools { gap: 6px; }
+.viewer3d .structure-header { padding: 4px 2px 14px; font-size: 14px; line-height: 1.55; color: #635d49; }
+.viewer3d .structure-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.viewer3d .structure-title strong { overflow-wrap: anywhere; font-size: 20px; letter-spacing: -.025em; color: #302f26; }
+.viewer3d .structure-header p { margin: 2px 0 0; }
+.viewer3d .structure-header b { color: #805912; }
+.viewer3d .structure-modes { display: flex; flex-shrink: 0; padding: 3px; border-radius: 10px; background: #f5f3e9; }
+.viewer3d .structure-modes button { border: 0; border-radius: 8px; font: 600 14px/1.4 "Segoe UI",sans-serif; padding: 7px 16px; background: transparent; color: #564f35; cursor: pointer; }
+.viewer3d .structure-modes button[aria-pressed=true] { background: #f8df87; color: #493b0b; }
+.viewer3d .structure-image { width: 100%; height: auto; display: block; max-height: 70vh; object-fit: contain; }
+.viewer3d.only-structure .atom-info { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.viewer3d.only-structure .atom-info span:last-child,
+.viewer3d.only-structure [data-action=labels], .viewer3d.only-structure [data-action=surface],
+.viewer3d.only-structure [data-action=select], .viewer3d.only-structure .charge-sum,
+.viewer3d.drawing-only :is(.map-tools,.gl-frame,.gl-footer),
+#workspace:has(.only-structure) #result,
+#viewer:has(.only-structure) :is([role=tablist],.tab-wrapper,#tools,#appearance,.gr-accordion) { display: none !important; }
 .viewer3d .map-tools button { font-size: 13px; padding-inline: 8px; min-height: 35px; }
 .viewer3d .zoom-tools button { min-width: 32px; padding-inline: 6px; }
 .viewer3d button[data-action="surface"] { background: #f8df87; border-color: #ecd172; }

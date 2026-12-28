@@ -117,10 +117,11 @@ def pack(out, engine):
         views.append("mount('" + target + "',function(element,props,watch){\n" +
                      text("atom_selection.js") + "\n" + text(script+".js") + "\n});")
     put("app.js", "'use strict';\n" + prefix + text("web/render.js") + "\n" +
-        text("web/exports.js") + "\n" + "\n".join(views) + "\n" + text("web/app.js") + "\n")
+        text("web/exports.js") + "\n" + text("name_search.js") + "\n" +
+        "\n".join(views) + "\n" + text("web/app.js") + "\n")
     put("style.css", "\n".join(text(n+".css") for n in ["chelsea", "viewer3d", "atom_table", "web/site"]))
     html = text("web/index.html").replace("<!--3D-->", text("viewer3d.html")).replace(
-        "<!--ATOMS-->", text("atom_table.html"))
+        "<!--ATOMS-->", text("atom_table.html")).replace("<!--SEARCH-->", text("name_search.html"))
     version = hashlib.sha256(b"".join(files.values()) + html.encode()).hexdigest()[:12]
     put("index.html", html.replace("@BUILD@", version) + "\n")
     unknown = {p.name for p in out.iterdir()} - set(files) - {".git", "SHA256SUMS"}

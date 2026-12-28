@@ -205,4 +205,5 @@ async function main(){
         console.log('Passed 3D, 2D, table, groups, sums, rotation, files, batch, custom SMILES, rejection, privacy and width checks.');
     } finally { await browser.close(); if(server) server.close(); }
 }
-main().catch(e=>{console.error(e); process.exitCode=1;});
+module.exports={serveLocal};
+if(require.main===module) main().catch(e=>{console.error(e); process.exitCode=1;});

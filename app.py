@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from rdkit import Chem
+from rdkit.Chem import rdDistGeom
 from rdkit.Chem.Draw import rdMolDraw2D
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -197,6 +198,38 @@ def empty_figure(dark=False):
     return json.dumps(dict(atoms=[], dark=bool(dark)))
 
 
+def structure_preview(smiles, name, reason):
+    """Preserve the resolved structure when it cannot receive a prediction."""
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None or not 0 < mol.GetNumAtoms() <= 160:
+        return None
+    draw = rdMolDraw2D.MolDraw2DSVG(820, 480)
+    draw.drawOptions().clearBackground = False
+    draw.drawOptions().padding = .08
+    draw.drawOptions().bondLineWidth = 2.6
+    rdMolDraw2D.PrepareAndDrawMolecule(draw, mol)
+    draw.FinishDrawing()
+    data = dict(preview=True, name=name, reason=reason, selectionKey="preview-" + smiles,
+                svg=draw.GetDrawingText())
+    if len(Chem.GetMolFrags(mol)) == 1 and mol.GetNumHeavyAtoms() <= 42:
+        try:
+            full = Chem.AddHs(mol)
+            allowed = {1, 5, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53}
+            if (2 <= full.GetNumAtoms() <= 64 and full.GetNumBonds() <= 96
+                    and all(a.GetAtomicNum() in allowed for a in full.GetAtoms())):
+                params = rdDistGeom.ETKDGv3()
+                params.randomSeed, params.numThreads, params.maxIterations = 42, 1, 40
+                if rdDistGeom.EmbedMolecule(full, params) >= 0:
+                    xyz = full.GetConformer().GetPositions()
+                    if np.isfinite(xyz).all():
+                        data["geometry"] = dict(coords=xyz.tolist(),
+                                                species=[a.GetSymbol() for a in full.GetAtoms()],
+                                                bonds=[[b.GetBeginAtomIdx(), b.GetEndAtomIdx()] for b in full.GetBonds()])
+        except (RuntimeError, ValueError):
+            pass  # A 2D drawing is still available.
+    return json.dumps(data, allow_nan=False)
+
+
 def svg_img(svg: str) -> str:
     return '<img src="data:image/svg+xml;base64,' + base64.b64encode(svg.encode()).decode() + '"/>'
 
@@ -291,6 +324,8 @@ def write_downloads(pred, *, table=None) -> list:
              "model": "DrugESP-149k SchNet CHELPG (B3LYP/6-31G* target), github.com/staradutt/DrugESP-149k",
              "geometry": "RDKit ETKDGv3 (seed 42) + MMFF94", "Vmin_kcal_mol": f"{pred.surface['vmin_kcal']:.3f}",
              "Vmax_kcal_mol": f"{pred.surface['vmax_kcal']:.3f}", "dipole_debye": f"{pred.dipole_D:.3f}"}
+    if getattr(pred, "pubchem_cid", None):
+        props["pubchem_cid"] = pred.pubchem_cid
     files = [exports.write_sdf(os.path.join(d, f"{tag}_charges.sdf"), pred.geometry.mol, cid, q, props),
              exports.write_pqr(os.path.join(d, f"{tag}.pqr"), sp, X, q,
                                radii=RADII_SETS[getattr(pred, "radii_name", "cosmo")],
@@ -310,21 +345,43 @@ def write_downloads(pred, *, table=None) -> list:
                "vmin_xyz_A": pred.surface["vmin_xyz"], "vmax_xyz_A": pred.surface["vmax_xyz"],
                "dipole_debye": pred.dipole_D, "surface_radii": getattr(pred, "radii_name", "cosmo"),
                "surface_statistics": pred.surface_stats, "timings_s": pred.timings, "device": pred.device}
+    if getattr(pred, "pubchem_cid", None):
+        summary.update(pubchem_cid=pred.pubchem_cid, compound_name=pred.batch_label)
     files.append(exports.write_json(os.path.join(d, f"{tag}_summary.json"), summary))
     return files
 
 
 # --------------------------------------------------------------------------- callbacks
 def on_predict(smiles, n_conf, resolution, color_mode, fixed_limit, opacity, show_mol, atom_colors, dark,
-               radii=None, dipole=False):
+               radii=None, dipole=False, source=None):
     radii_name = RADII_CHOICES.get(radii, "cosmo")
     try:
         pred = PRED.run(smiles, n_conformers=int(n_conf), mesh_spacing=RESOLUTION.get(resolution, 0.25),
                         radii_name=radii_name, gpu_fn=gpu_stage)
+        if source and source["smiles"] == smiles:
+            pred.batch_label = source["name"]
+            pred.pubchem_cid = source["cid"]
+            if not pred.ok and pred.report.errors:
+                scene = structure_preview(smiles, pred.batch_label, pred.report.errors[0])
+                if scene:
+                    return "", "", scene, "", None, "", go.Figure(), None, None
     except Exception as exc:  # embedding failures etc.
         msg = f'<div class="notice error">{_esc(exc)}</div>'
         return msg, "", empty_figure(dark), "", None, "", go.Figure(), None, None
     return render_prediction(pred, color_mode, fixed_limit, opacity, show_mol, atom_colors, dark, dipole)
+
+
+def on_lookup(n_conf, resolution, color_mode, fixed_limit, opacity, show_mol, atom_colors, dark,
+              radii, dipole, evt: gr.EventData):
+    smi, name, cid = evt.smiles, evt.name, evt.cid
+    if (not isinstance(smi, str) or not 0 < len(smi) <= 512 or not smi.isascii()
+            or any(c.isspace() or c in "|\0" for c in smi) or not isinstance(name, str)
+            or (cid is not None and (type(cid) is not int or not 0 < cid < 10**10))):
+        raise gr.Error("The selected record does not have a usable SMILES.")
+    source = dict(smiles=smi, name=" ".join(name.split())[:512], cid=cid)
+    results = on_predict(smi, n_conf, resolution, color_mode, fixed_limit, opacity, show_mol, atom_colors,
+                         dark, radii, dipole, source)
+    return (*results, smi, None, gr.update(selected="surface"), source)
 
 
 def render_prediction(pred, color_mode, fixed_limit, opacity, show_mol, atom_colors, dark, dipole):
@@ -427,6 +484,11 @@ def about_markdown() -> str:
                          for r in cal["by_max_tanimoto"])
     env_rows = "\n".join(f"| {r['label']} | {r['n_test_atoms']} | {r['atom_mae']:.4f} |" for r in cal["by_atom_r2_env_count"])
     return f"""
+### Search by name
+**Find & view** sends the name or CID you submit to [PubChem](https://pubchem.ncbi.nlm.nih.gov/).
+Check the linked record and SMILES for the intended stereochemistry and salt form. Outside the prediction
+limits, CHELSEA shows a structure preview when possible. Direct SMILES and batch inputs bypass PubChem.
+
 ### Reading the charges
 **Treat buried atoms with caution.** CHELPG charges are generally more reliable for atoms exposed at the
 molecular surface. Several different charges on buried atoms can produce almost the same external potential.
@@ -644,12 +706,17 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
     if PRED.checker.selfcheck_message:
         gr.Markdown(f"> **Warning** {PRED.checker.selfcheck_message}")
     state = gr.State()
+    name_source = gr.State()
     batch_rows = gr.State([])
     with gr.Row(elem_id="workspace", equal_height=False):
         with gr.Column(scale=4, min_width=340, elem_id="sidebar"):
             with gr.Column(elem_id="inputs"):
                 with gr.Tabs(elem_id="input-tabs"):
                     with gr.Tab("Single molecule", id="single"):
+                        lookup = gr.HTML("", elem_id="lookup", apply_default_css=False,
+                                         html_template=Path(HERE, "name_search.html").read_text(encoding="utf-8"),
+                                         js_on_load=Path(HERE, "name_search.js").read_text(encoding="utf-8")
+                                         + "\nmountLocalSearch(element, trigger, " + json.dumps(EXAMPLES) + ");")
                         examples = gr.Dropdown([(e["name"][0].upper() + e["name"][1:], e["smiles"]) for e in EXAMPLES],
                                                label="Example molecule", filterable=False, interactive=True,
                                                value=EXAMPLES[0]["smiles"], elem_id="examples")
@@ -727,14 +794,18 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
     outputs = [domain_html, summary, fig_out, depict_out, table_out, stats_out, hist_out, files_out, state]
     preview_outputs = [*outputs, smiles, examples, n_conf, resolution, radii, views]
     preview_inputs = [batch_rows, *style, dipole]
-    run_btn.click(on_predict, inputs, outputs, api_name="predict")
-    smiles.submit(on_predict, inputs, outputs, **_PRIVATE)
+    lookup.click(on_lookup, inputs[1:], [*outputs, smiles, examples, views, name_source],
+                 trigger_mode="always_last", **_PRIVATE).then(fn=None, js="""
+        () => document.querySelector('#compound-name')?.dispatchEvent(new Event('lookup-finished'))
+    """, **_PRIVATE)
+    run_btn.click(on_predict, [*inputs, name_source], outputs, api_name="predict")
+    smiles.submit(on_predict, [*inputs, name_source], outputs, **_PRIVATE)
     # The plot is shared. A fresh single prediction supersedes any active batch row.
     gr.on(triggers=[run_btn.click, smiles.submit, examples.input], fn=None, queue=False, js="""
         () => document.querySelector('#batch-rows [aria-pressed="true"]')?.setAttribute('aria-pressed', 'false')
     """, **_PRIVATE)
-    smiles.input(lambda: None, outputs=examples, queue=False, **_PRIVATE)
-    examples.input(lambda smi: smi or "", examples, smiles, queue=False, **_PRIVATE).then(
+    smiles.input(lambda: (None, None), outputs=[examples, name_source], queue=False, **_PRIVATE)
+    examples.input(lambda smi: (smi or "", None), examples, [smiles, name_source], queue=False, **_PRIVATE).then(
         on_predict, inputs, outputs, **_PRIVATE)
     if not PRED.zero_gpu:
         demo.load(on_predict, inputs, outputs, show_progress="hidden", **_PRIVATE)
@@ -744,6 +815,7 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
 
     sample_btn.click(lambda: (EXAMPLE_LIST, None), outputs=[batch_text, batch_file], **_PRIVATE)
     batch_file.change(lambda f: gr.update(interactive=f is None, visible=f is None), batch_file, batch_text, **_PRIVATE)
+    batch_btn.click(lambda: None, outputs=name_source, queue=False, **_PRIVATE)
     batch_btn.click(batch_ui, [batch_text, batch_file],
                     [batch_table, batch_files, batch_msg, batch_rows, batch_listing], api_name="batch").success(
         first_row, preview_inputs, [*preview_outputs, batch_input], **_PRIVATE)

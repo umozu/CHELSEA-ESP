@@ -1,8 +1,22 @@
 let current=null, worker=null, ready=false, busy=false, batchActive=false, serial=0;
 let rows=[], total=0, previewIndex=-1, autoExample=true;
+let resolved=null;
 const titleCase=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const exampleFor=s=>spec.examples.find(ex=>ex.smiles===s);
+const lookup=mountNameSearch($('lookup'),record=>{
+    resolved=record;
+    $('smiles').value=record.smiles;
+    $('examples').value='';
+    autoExample=false;
+    switchTab($('tab-surface'));
+    if(ready) predict();
+},spec.examples);
+function resetName() {
+    resolved=null;
+    lookup.cancel(true);
+}
 function switchTab(button) {
+    if(button.id==='tab-batch') lookup.interrupt();
     for (const tab of button.parentElement.querySelectorAll('[role="tab"]')) {
         const active=tab===button;
         tab.setAttribute('aria-selected',String(active));
@@ -28,11 +42,13 @@ if(location.hash==='#about') $('about').open=true;
 for(const item of spec.examples) $('examples').add(new Option(titleCase(item.name),item.smiles));
 $('examples').value=$('smiles').value;
 $('examples').onchange=()=>{
+    resetName();
     $('smiles').value=$('examples').value;
     if(!$('smiles').value) $('smiles').focus();
     message('');
 };
 $('smiles').oninput=()=>{
+    resetName();
     $('examples').value=exampleFor($('smiles').value.trim())?.smiles || '';
     message('');
 };
@@ -68,6 +84,7 @@ function message(text,error=false) {
 }
 function setBusy(value,isBatch=false) {
     busy=value;
+    lookup.setBusy(busy);
     batchActive=value && isBatch;
     for(const id of ['predict','run']) $(id).disabled=!ready || busy;
     $('predict').textContent=busy && !isBatch?'Predicting…':'Predict charges & ESP';
@@ -106,7 +123,10 @@ function fail(text, fatal=false) {
 $('retry').onclick=()=>location.reload();
 function predict() {
     if(!ready || busy) return;
-    const smiles=$('smiles').value.trim(), name=titleCase(exampleFor(smiles)?.name||'Prediction');
+    lookup.interrupt();
+    const smiles=$('smiles').value.trim();
+    const match=resolved?.smiles===smiles?resolved:null;
+    const name=match?.name || titleCase(exampleFor(smiles)?.name||'Prediction');
     const nconf=Number($('nconf').value);
     if(!Number.isInteger(nconf) || nconf<1 || nconf>50) {
         $('nconf').closest('details').open=true;
@@ -117,11 +137,13 @@ function predict() {
     setBusy(true);
     message('');
     resetDisplay('Predicting charges & ESP',nconf>1?'Optimizing up to '+nconf+' conformers':'Generating the 3D structure');
-    worker.postMessage({type:'predict',item:{smiles,name},settings:{nconf,spacing:+$('grid').value,radii:$('radii').value}});
+    worker.postMessage({type:'predict',item:{smiles,name,lookup:!!match,cid:match?.cid},
+        settings:{nconf,spacing:+$('grid').value,radii:$('radii').value}});
 }
 $('predict').onclick=predict;
 $('run').onclick=()=>{
     if(!ready || busy) return;
+    lookup.interrupt();
     let items;
     try {items=parseBatch($('list').value);} catch(e) {message(e.message,true);return;}
     total=items.length; rows=[]; previewIndex=-1;
@@ -233,6 +255,14 @@ function showResult(d,index) {
     if(!autoExample && matchMedia('(max-width:850px)').matches) $('viewer').scrollIntoView({block:'start'});
     autoExample=false;
 }
+function showPreview({drawing,name,reason}) {
+    selectRow(null);
+    switchTab($('tab-surface'));
+    $('wait').hidden=true;
+    $('views').hidden=false;
+    views.gl(JSON.stringify({...drawing,name,reason,preview:true,selectionKey:'preview-'+(++serial)}));
+    if(matchMedia('(max-width:850px)').matches) $('viewer').scrollIntoView({block:'start'});
+}
 for(const id of ['dipole','molecule','charge-colors','dark','opacity','auto','limit']) {
     $(id).oninput=()=>{
         $('limit').disabled=$('auto').checked;
@@ -248,10 +278,12 @@ function receive({data}) {
         if(data.type==='ready') {
             ready=true;
             setBusy(false);
-            if(!$('single').hidden && $('smiles').value===spec.examples[0].smiles) predict();
-            else resetDisplay('Ready to predict','Run a prediction to see the molecule.',false);
+            if(!$('single').hidden && !lookup.pending && (resolved ||
+               (!$('compound-name').value && $('smiles').value===spec.examples[0].smiles))) predict();
+            else resetDisplay('Ready to predict','Search by name, paste a SMILES or choose an example.',false);
         }
         if(data.type==='row') addRow(data.row);
+        if(data.type==='preview') { showPreview(data); setBusy(false); }
         if(data.type==='result') {
             showResult(data.d,data.index);
             if(!batchActive) setBusy(false);
