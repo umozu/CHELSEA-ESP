@@ -321,6 +321,7 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
   position: absolute; pointer-events: none; transform: translate(-50%,-50%);
   border: 2px solid #ffdb65; border-radius: 50%; box-shadow: 0 0 0 1px #584418a8;
 }
+.viewer3d .gl-charge-focus { height: 24px; border-radius: 8px; box-sizing: border-box; }
 .viewer3d .gl-notes, .viewer3d .gl-status, .viewer3d .gl-hint { pointer-events: none; }
 .viewer3d .gl-status, .viewer3d .gl-hint {
   position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
