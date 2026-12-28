@@ -159,6 +159,48 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
 .group-card[aria-pressed="mixed"]::after { content: "−"; background: var(--butter); border-color: #cfad49; }
 .group-card[aria-pressed="true"] { background: #fff1bc; border-color: #c69e2f; box-shadow: inset 0 0 0 1px #d9b344; }
 .group-card[aria-pressed="true"]::after { content: "✓"; background: #f7d35d; border-color: #bd9224; }
+/* One atom may be shared by several groups. Keep each check mark visible. */
+.group-grid .group-card.atom-match {
+  background: #d6f6eb; border-color: #086756; color: #084c40;
+  box-shadow: inset 0 0 0 1.5px #086756;
+}
+.group-grid .group-card.atom-match span { color: #176555; }
+.group-grid .group-card.atom-match[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px #086756, inset 0 0 0 4px #f5cf58;
+}
+#workspace .group-trace {
+  position: fixed; top: 12px; transform: translateX(-50%); z-index: 20;
+  display: flex; gap: 7px; pointer-events: none; width: max-content; justify-content: center;
+}
+#workspace .group-trace.at-bottom { bottom: 12px; top: auto; }
+#workspace .group-trace.inline {
+  position: static; transform: none; width: 100%; margin: 6px auto;
+  flex-wrap: wrap; z-index: auto; overflow-anchor: none;
+}
+.group-trace > div {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
+  background: #d6f6eb; border: 2px solid #086756; border-radius: 12px; padding: 3px 13px 3px 5px;
+  box-shadow: 0 0 0 2px var(--paper), 0 3px 12px #183b3424;
+}
+.group-trace img { width: 108px; min-width: 50px; height: 57px; object-fit: contain; }
+.group-trace strong { color: #084c40; text-align: center; font: 600 13px/1.2 "Segoe UI", sans-serif; overflow-wrap: anywhere; max-width: 120px; }
+@media (max-width: 850px) {
+  .group-trace > div { padding: 2px 8px 2px 4px; gap: 4px; box-shadow: none; }
+  .group-trace img { height: 46px; width: 85px; }
+  .group-trace strong { font-size: 12px; flex-shrink: 0; }
+  .group-trace > div:not(:only-child) { flex: 1 1 110px; max-width: 175px; }
+  .group-trace > div:not(:only-child) strong { max-width: 68px; }
+  .group-trace > div:not(:only-child) img { min-width: 35px; }
+  /* The same space holds the usual hint or the matching thumbnails. A
+     change of group must never move another row under a stationary pointer. */
+  #views.atom-compare .atom-browser { display: flex; flex-direction: column; }
+  #views.atom-compare .atom-browser .row-hint,
+  #views.atom-compare .atom-browser .group-trace.inline {
+    order: -1; display: flex; align-items: center; justify-content: center;
+    text-align: center; min-height: 54px; margin: 6px auto;
+  }
+  #views.atom-compare .atom-browser:has(.group-trace.inline) .row-hint { display: none; }
+}
 /* 2D charge map */
 .map-tools, .map-key, .zoom-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .selection-tools { display: flex; gap: 4px; white-space: nowrap; }

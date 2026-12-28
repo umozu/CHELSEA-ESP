@@ -46,11 +46,13 @@ function createAtomSelection() {
         if (reason !== 'preview' && reason !== 'hover') {
             current = source = null;
             updateSums();
-            refreshGroups?.(key);
         }
         for (const binding of listeners.values()) {
             if (binding.key === key) binding.refresh(reason);
         }
+        // The cards reflect both permanent picks and the one inspected atom.
+        // A card's own preview must not activate its overlapping neighbours.
+        if (reason !== 'preview') refreshGroups?.(key, reason);
     }
     return {
         selected, preview,
@@ -62,6 +64,7 @@ function createAtomSelection() {
         inspect(view, i) {
             if (listeners.get(view)?.key !== key || !Number.isInteger(i) || i < 0 || i >= charges.length) return;
             if (source === view && current === i) return;
+            if (preview.size) this.previewGroup();
             source = view;
             current = i;
             notify('hover');
@@ -94,7 +97,7 @@ function createAtomSelection() {
         },
         observeGroups(refresh) {
             refreshGroups = refresh;
-            refresh(key);
+            refresh?.(key);
         },
         // A preview highlights the same IDs in every view without changing
         // the actual selection, charge totals or the checked state of a card.

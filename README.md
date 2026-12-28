@@ -88,7 +88,9 @@ CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1
 
 In **Atoms**, hover over a row to see the atom and its CHELPG charge in both drawings. Hover over either drawing to bring the matching row into view. Move away to return to your place in the table. You can rotate the 3D model or click an atom in either drawing to pin it.
 
-**2D charges** opens with each predicted charge beside its atom. In both **2D** and **3D**, hover over an atom or its charge to highlight the pair and the line between them in teal. Gold marks your selections. Hovering leaves the selection and its sum unchanged. The 3D PNG includes your pins and omits the temporary hover highlight.
+Hover over an atom, charge or table row to highlight every **Functional groups** thumbnail that contains that atom. For example, hover over carbon 13 in propranolol to see both benzene rings. If the thumbnails are out of view, a compact preview shows the matches. Hovering leaves your selection and charge sum unchanged.
+
+**2D charges** opens with each predicted charge beside its atom. In both **2D** and **3D**, hover over an atom or its charge to highlight the pair and the line between them in teal. Gold marks your selections. The 3D PNG includes your pins and omits the temporary hover highlight.
 
 In **2D charges** and **3D surface**, open the **Atom labels** menu to choose **Atom numbers** (zero-based indices from the **Atoms** table), **Atom type** (element symbols) or **No label** (plain atoms). Your choice applies to both views and stays in effect for new molecules until you click **Clear all**. Charges have their own control. **Hide all charges** leaves the values available on hover or tap.
 

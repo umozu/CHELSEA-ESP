@@ -210,6 +210,9 @@ function renderTable(key,table) {
 
 function inspectRow(e) {
     if(e.pointerType==='touch') return;
+    // Revealing a drawing match can move rows underneath a stationary mouse
+    // during a tap or keyboard inspection. A real pointermove still takes over.
+    if(e.type==='pointerover' && picks.source && picks.source!=='atoms') return;
     const tr=e.target.closest('tr[data-atom]');
     if(tr && !tr.hidden) picks.inspect('atoms',Number(tr.dataset.atom));
 }

@@ -49,6 +49,7 @@ function checkPairs() {
     const map=document.querySelector('.charge-map'), svg=map.querySelector('svg');
     const output=map.querySelector('.charge-sum'), total=output.textContent;
     const current=()=>map.querySelector('.site.current');
+    const cards=[...document.querySelectorAll('.group-card')];
     const picked=()=>[...map.querySelectorAll('.site.pinned')].map(s=>s.dataset.atom).join(',');
     const before=picked(), errors=[];
     const move=node=>node.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
@@ -64,6 +65,8 @@ function checkPairs() {
             const side=id+(node===charge?' charge':' atom');
             if(!site.contains(hit)) { errors.push(side+' hit test'); continue; }
             move(hit);
+            if(cards.some(c=>c.classList.contains('atom-match')!==c.dataset.atoms.split(',').includes(id)))
+                errors.push(side+' functional groups');
             if(current()!==site || document.querySelector('tr.current')?.dataset.atom!==id ||
                 map.querySelectorAll('.site.current').length!==1 ||
                 !line.classList.contains('current') || map.querySelectorAll('.leaders .current').length!==1)
@@ -75,7 +78,7 @@ function checkPairs() {
             }
             if(output.textContent!==total || picked()!==before) errors.push(side+' changed selection');
             move(svg);
-            if(current() || document.querySelector('tr.current') || line.classList.contains('current') ||
+            if(current() || document.querySelector('tr.current,.group-card.atom-match,.group-trace') || line.classList.contains('current') ||
                 [atom,charge,line].some((n,i)=>stroke(n)!==normal[i]))
                 errors.push(side+' did not clear');
         }

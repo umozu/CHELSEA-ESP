@@ -29,6 +29,7 @@ function inspectLabels(numbers) {
     const canvas=document.querySelector('.gl-model'), frame=canvas.getBoundingClientRect();
     const info=document.querySelectorAll('.viewer3d .atom-info strong');
     const rows=document.querySelectorAll('tr[data-atom]');
+    const cards=[...document.querySelectorAll('.group-card')];
     const errors=[], names=new Set(), charges=new Set(), boxes=[];
     const check=(yes,msg)=>{if(!yes) errors.push(msg);};
     const decimal=text=>Number(text.replace('−','-'));
@@ -45,8 +46,13 @@ function inspectLabels(numbers) {
         const [x,y]=uniform('spheres['+i+']');
         return [(ox+x*scale)/ratio,(canvas.height-oy-y*scale)/ratio];
     });
-    const move=(x,y)=>canvas.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerType:'mouse',
-        clientX:frame.left+x,clientY:frame.top+y}));
+    const move=(x,y)=>{
+        canvas.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerType:'mouse',
+            clientX:frame.left+x,clientY:frame.top+y}));
+        const id=info[1].textContent;
+        check(cards.every(c=>c.classList.contains('atom-match')===c.dataset.atoms.split(',').includes(id)),
+            'wrong functional groups for '+id);
+    };
     const at=(el,x,y)=>!el.hidden && Math.abs(parseFloat(el.style.left)-x)<1 && Math.abs(parseFloat(el.style.top)-y)<1;
     function checkPair(id,tag) {
         check(document.querySelector('tr.current')?.dataset.atom===String(id),'wrong table row '+id);
@@ -102,6 +108,7 @@ function inspectLabels(numbers) {
     check(before===selection(),'hover changed selections or charge sums');
     canvas.dispatchEvent(new PointerEvent('pointerleave',{isPrimary:true,pointerType:'mouse'}));
     check(!document.querySelector('tr.current'),'lingering table row');
+    check(!document.querySelector('.group-card.atom-match,.group-trace'),'lingering group');
     check(focus.hidden && ring.hidden && link.hidden && tip.hidden && !info[1].textContent,'lingering hover');
     return {count:rows.length,names:names.size,charges:charges.size,errors,labels:labels.length};
 }

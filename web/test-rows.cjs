@@ -10,7 +10,9 @@ function checkRows() {
     const [ox,oy]=uniform('origin'), scale=uniform('scale');
     const ratio=one('.gl-notes').getContext('2d').getTransform().a;
     const rows=all('tr[data-atom]'), ring=one('.gl-highlight:not(.gl-charge-focus)');
-    const pinned=()=>all('tr.pinned,.charge-sum').map(el=>el.dataset.atom??el.textContent).join('|');
+    const cards=all('.group-card');
+    const pinned=()=>all('tr.pinned,.charge-sum,.group-card').map(el=>
+        el.dataset.atom??el.getAttribute('aria-pressed')??el.textContent).join('|');
     const snapshot=pinned(), errors=[];
     const box=one('.row-scroll').getBoundingClientRect();
     for(const row of rows) {
@@ -18,6 +20,8 @@ function checkRows() {
         const check=(ok,msg)=>{if(!ok) errors.push(name+' '+msg);};
         row.cells[3].dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
         check(row.classList.contains('current') && all('tr.current').length===1,'row');
+        check(cards.every(b=>b.classList.contains('atom-match')===b.title.split(', ').includes(name)),'functional groups');
+        check(!one('tr.preview,.site.preview,.gl-preview span'),'group preview replaced single atom');
         check(one('.site.current')?.dataset.atom===id && all('.site.current').length===1,'2D atom');
         check(one('.leaders line.current')?.dataset.atom===id,'2D connector');
         const [x,y]=uniform('spheres['+id+']');
@@ -34,7 +38,7 @@ function checkRows() {
         check(snapshot===pinned(),'selection changed');
     }
     one('.atom-browser tbody').dispatchEvent(new PointerEvent('pointerleave'));
-    if(one('tr.current,.site.current,.viewer3d.inspecting,.map-pop:not([hidden])')) errors.push('stale hover');
+    if(one('tr.current,.site.current,.viewer3d.inspecting,.map-pop:not([hidden]),.atom-match,.group-trace')) errors.push('stale hover');
     return {errors,n:rows.length};
 }
 
@@ -53,6 +57,7 @@ async function run() {
         const table=l('.row-scroll'), sum=l('.atom-browser .charge-sum');
         const settle=()=>page.evaluate(async()=>{for(let i=0;i<4;i++) await new Promise(requestAnimationFrame);});
         const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await settle();};
+        const matches=()=>page.locator('.group-card.atom-match strong').allTextContents();
         const check=async id=>{
             assert.equal(await l('tr.current').getAttribute('data-atom'),String(id));
             assert.equal(await l('.site.current').getAttribute('data-atom'),String(id));
@@ -65,7 +70,7 @@ async function run() {
         };
         const leave=async()=>{
             await l('.row-count').hover();
-            assert.equal(await page.locator('tr.current,.site.current,.viewer3d.inspecting,.map-pop:not([hidden])').count(),0);
+            assert.equal(await page.locator('tr.current,.site.current,.viewer3d.inspecting,.map-pop:not([hidden]),.atom-match,.group-trace').count(),0);
         };
         const verify=async label=>{
             await settle();
@@ -82,23 +87,50 @@ async function run() {
         assert(await site(0).isVisible() && await canvas.isVisible());
         await row(5).locator('td:nth-child(4)').hover();
         await check(5);
+        assert.deepEqual(await matches(),['Imine']);
         const center=await l('.gl-highlight').evaluate(el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top)}));
         await leave();
         await canvas.hover({position:center});
         await check(5);
+        assert.deepEqual(await matches(),['Imine']);
         await leave();
         await site(31).hover();
         await check(31);
+        assert.deepEqual(await matches(),['Benzene 2']);
         assert(await table.evaluate(el=>el.scrollTop>0));
         await leave();
         assert.equal(await table.evaluate(el=>el.scrollTop),0);
         assert.equal(await sum.textContent(),'');
+        // On a touchscreen laptop an automatic scroll can bring another
+        // row under a stationary mouse. Keep the tapped atom in control.
+        await page.setViewportSize({width:320,height:712});
+        await l('#views').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+        await settle();
+        await row(1).locator('td:nth-child(2)').hover();
+        await settle();
+        const tableTop=()=>table.evaluate(el=>el.getBoundingClientRect().top);
+        const top=await tableTop();
+        await site(31).tap();
+        await settle();
+        await check(31);
+        assert.deepEqual(await matches(),['Benzene 2']);
+        assert.deepEqual(await page.locator('.group-trace strong').allTextContents(),await matches());
+        assert.equal(await tableTop(),top);
+        assert(await table.evaluate(el=>el.scrollTop>0));
+        await row(29).locator('td:nth-child(2)').hover();
+        await check(29);
+        await leave();
+        await l('.atom-browser [data-mode=clear]').click();
+        await page.setViewportSize({width:1360,height:960});
+        await settle();
         await row(5).click();
         const total=await sum.textContent();
         assert(total);
         await l('.atom-browser [data-action=filter]').click();
         await site(3).hover();
         await check(3);
+        assert.deepEqual(await matches(),['Lactam']);
+        assert.equal(await l('.group-card[aria-label="Imine"]').getAttribute('aria-pressed'),'mixed');
         assert.equal(await sum.textContent(),total);
         assert.equal(await page.locator('tr.pinned').count(),1);
         await leave();
@@ -144,6 +176,32 @@ async function run() {
                 await tab('Atoms');
             }
             totalAtoms+=await verify(item.name);
+            if(item.name==='propranolol') {
+                // Two carbons belong to both fused rings. Verify the two
+                // thumbnails, plus cleanup on a direct move to a nonmember.
+                await page.setViewportSize({width:1360,height:1440});
+                await settle();
+                const grid=l('.group-grid');
+                await grid.evaluate(el=>{el.scrollTop=0;});
+                const start=await page.evaluate(()=>scrollY);
+                await site(13).hover();
+                await settle();
+                assert.deepEqual(await matches(),['Benzene 1','Benzene 2']);
+                assert.equal(await page.evaluate(()=>scrollY),start);
+                assert(await grid.evaluate(el=>el.scrollTop>0));
+                assert.equal(await page.locator('.group-trace').count(),0);
+                await site(0).hover();
+                assert.deepEqual(await matches(),[]);
+                assert.equal(await grid.evaluate(el=>el.scrollTop),0);
+                await page.setViewportSize({width:1360,height:740});
+                await settle();
+                await site(18).hover();
+                await settle();
+                assert.deepEqual(await matches(),['Benzene 1','Benzene 2']);
+                assert.deepEqual(await page.locator('.group-trace strong').allTextContents(),await matches());
+                await leave();
+                await page.setViewportSize({width:1360,height:960});
+            }
             await canvas.press('ArrowRight');
             await verify(item.name+' rotated');
             for(const width of [390,320]) {
@@ -156,7 +214,7 @@ async function run() {
         assert.equal(await page.locator('tr.pinned').count(),1);
         assert.equal(await page.locator('tr.current').count(),0);
         assert.deepEqual(errors,[]);
-        console.log('Linked table, 2D and 3D hover passed for',examples.length,'molecules and',totalAtoms,'atoms.');
+        console.log('Linked table, thumbnails, 2D and 3D hover passed for',examples.length,'molecules and',totalAtoms,'atoms.');
     } finally {await browser.close();if(server) server.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
