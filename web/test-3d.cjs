@@ -49,6 +49,7 @@ function inspectLabels(numbers) {
         clientX:frame.left+x,clientY:frame.top+y}));
     const at=(el,x,y)=>!el.hidden && Math.abs(parseFloat(el.style.left)-x)<1 && Math.abs(parseFloat(el.style.top)-y)<1;
     function checkPair(id,tag) {
+        check(document.querySelector('tr.current')?.dataset.atom===String(id),'wrong table row '+id);
         check(at(ring,...centers[id]),'ring off atom '+id);
         check(ring.classList.contains('pinned')===document.querySelector('tr[data-atom="'+id+'"]').classList.contains('pinned'),
             'incorrect gold pin '+id);
@@ -100,6 +101,7 @@ function inspectLabels(numbers) {
     check(hit>rows.length/3,'too few projected atoms responded');
     check(before===selection(),'hover changed selections or charge sums');
     canvas.dispatchEvent(new PointerEvent('pointerleave',{isPrimary:true,pointerType:'mouse'}));
+    check(!document.querySelector('tr.current'),'lingering table row');
     check(focus.hidden && ring.hidden && link.hidden && tip.hidden && !info[1].textContent,'lingering hover');
     return {count:rows.length,names:names.size,charges:charges.size,errors,labels:labels.length};
 }

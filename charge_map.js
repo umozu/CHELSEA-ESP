@@ -1,10 +1,15 @@
 // Gradio replaces the map after each prediction. Delegate events on its stable root.
-// A tab can disappear without a pointerout or focusout (especially after a tap).
+// Fitting the map above the table temporarily removes the scrollbars. Put a
+// zoomed drawing back at its original position when its full tab is visible.
+let pan = null;
 const mapObserver = new ResizeObserver(entries => {
     for (const {target: map, contentRect} of entries) {
+        if (contentRect.width && pan?.restore && !picks.comparing) {
+            map.querySelector('.map-window').scrollTo(pan.x, pan.y);
+            pan.restore = false;
+        }
         const site = map.querySelector('.site.current');
-        if (!site || !contentRect.width || !contentRect.height) clearAtom(map);
-        else positionCharge(map, site);
+        if (site && contentRect.width && contentRect.height) positionCharge(map, site);
     }
 });
 
@@ -18,7 +23,6 @@ function siteFor(node) {
 
 function clearAtom(map) {
     const site = map.querySelector('.site.current');
-    mapObserver.unobserve(map);
     map.querySelector('.leaders line.current')?.classList.remove('current');
     if (!site) return;
     site.classList.remove('current');
@@ -31,15 +35,22 @@ function clearAtom(map) {
 // Keep the single charge legible at any zoom and inside the visible scroll area.
 function positionCharge(map, site) {
     const pop = map.querySelector('.map-pop');
-    if (pop.hidden) return;
+    if (pop.hidden || !map.clientWidth) return;
     const frame = map.querySelector('.map-window');
     const bounds = frame.getBoundingClientRect();
     const origin = map.getBoundingClientRect();
+    if (picks.comparing) {
+        const discs = Array.from(map.querySelectorAll('.site .target'), node => {
+            const a = node.getBoundingClientRect();
+            return [a.left+a.width/2-origin.left, a.top+a.height/2-origin.top, a.width/2];
+        });
+        return placeTableCharge(pop, Number(site.dataset.atom), discs);
+    }
     const atom = site.querySelector('.target').getBoundingClientRect();
     const right = bounds.left + frame.clientWidth;
     const bottom = bounds.top + frame.clientHeight;
     if (atom.right < bounds.left || atom.left > right || atom.bottom < bounds.top || atom.top > bottom) {
-        return clearAtom(map);
+        return picks.leave('2d');
     }
     const x = atom.left + (atom.width - pop.offsetWidth) / 2;
     const above = atom.top - pop.offsetHeight - 5;
@@ -57,18 +68,15 @@ function inspectAtom(site) {
     map.querySelector('.leaders line.current')?.classList.remove('current');
     site.classList.add('current');
     map.querySelector('.leaders line[data-atom="'+site.dataset.atom+'"]')?.classList.add('current');
-    if (!old) mapObserver.observe(map);
     for (const field of map.querySelectorAll('[data-field]')) {
         const key = field.dataset.field;
         field.textContent = site.dataset[key] + (key === 'q' ? ' e' : '');
     }
     const pop = map.querySelector('.map-pop');
-    pop.hidden = true;
-    if (!site.classList.contains('visible-charge')) {
-        pop.textContent = site.dataset.q + ' e';
-        pop.hidden = false;
-        positionCharge(map, site);
-    }
+    const id = site.querySelector('.symbol').textContent + site.dataset.atom;
+    pop.textContent = (picks.comparing ? id + '  ' : '') + site.dataset.q + ' e';
+    pop.hidden = !picks.comparing && site.classList.contains('visible-charge');
+    positionCharge(map, site);
 }
 
 // Keep the original landscape SVG for wider windows and cache a single
@@ -100,7 +108,7 @@ function fitOrientation(map) {
     const {wide,tall,base} = layouts.get(map);
     const target = phoneMap.matches && tall ? tall : wide;
     if (svg.getAttribute('viewBox') === target.viewBox) return;
-    clearAtom(map);
+    picks.leave('2d');
     zoom(map,'fit');
     svg.setAttribute('viewBox',target.viewBox);
     bonds.setAttribute('transform',target.matrix+base);
@@ -118,8 +126,11 @@ phoneMap.addEventListener('change',()=>fitOrientation(element.querySelector('.ch
 // The map can mount after the first 3D pick. Reapply the current selection both
 // on mount and when Gradio replaces the SVG for a different prediction.
 function bindMap() {
+    mapObserver.disconnect();
+    pan = null;
     const map = element.querySelector('.charge-map');
     if (!map) return;
+    mapObserver.observe(map);
     fitOrientation(map);
     const sites = map.querySelectorAll('.site, .leaders line');
     const charges = map.querySelector('[data-mode="charges"]');
@@ -128,6 +139,12 @@ function bindMap() {
     const clear = map.querySelector('[data-mode="clear"]');
     const atoms = map.querySelectorAll('.site');
     picks.bind('2d', map.dataset.selectionKey, reason => {
+        if (reason === 'layout' && picks.comparing && pan) pan.restore = true;
+        if (reason === 'hover') {
+            if (picks.current === null) clearAtom(map);
+            else inspectAtom(map.querySelector('.site[data-atom="'+picks.current+'"]'));
+            return;
+        }
         for (const atom of atoms) {
             atom.classList.toggle('preview', picks.preview.has(Number(atom.dataset.atom)));
         }
@@ -146,41 +163,45 @@ function bindMap() {
             node.classList.toggle('visible-charge', picks.visible(index, '2d'));
             if (node.classList.contains('site')) node.setAttribute('aria-pressed', String(pinned));
         }
+        if (picks.current !== null) inspectAtom(map.querySelector('.site[data-atom="'+picks.current+'"]'));
     }, map.querySelector('.charge-sum'));
 }
 watch('value', bindMap);
 bindMap();
 
 function pickSite(site) {
-    if (picks.toggle(Number(site.dataset.atom))) inspectAtom(site);
+    const id = Number(site.dataset.atom);
+    if (picks.toggle(id)) picks.inspect('2d', id);
 }
 
 function trackPointer(e) {
     if (e.pointerType === 'touch') return;
     const site = siteFor(e.target);
-    if (site) return inspectAtom(site);
-    const map = e.target.closest('.charge-map');
-    if (map && map.querySelector('.site.current')) clearAtom(map);
+    if (site) return picks.inspect('2d', Number(site.dataset.atom));
+    picks.leave('2d');
 }
 element.addEventListener('pointerover', trackPointer);
 element.addEventListener('pointermove', trackPointer);
-element.addEventListener('focusin', e => inspectAtom(e.target.closest('.site')));
+element.addEventListener('focusin', trackPointer);
 for (const event of ['pointerout', 'focusout']) {
     element.addEventListener(event, e => {
         if (e.pointerType === 'touch') return;
         const site = siteFor(e.target);
         if (site?.classList.contains('current') && site !== siteFor(e.relatedTarget)) {
-            clearAtom(site.closest('.charge-map'));
+            picks.leave('2d');
         }
     });
 }
 element.addEventListener('scroll', e => {
+    if (e.target.matches('.map-window') && e.target.clientWidth && !picks.comparing && !pan?.restore) {
+        pan = {x:e.target.scrollLeft, y:e.target.scrollTop};
+    }
     const site = e.target.querySelector('.site.current');
     if (site) positionCharge(site.closest('.charge-map'), site);
 }, true);
 element.addEventListener('keydown', e => {
     const site = e.target.closest('.site');
-    if (site && e.key === 'Escape') clearAtom(site.closest('.charge-map'));
+    if (site && e.key === 'Escape') picks.leave('2d');
     if (site && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         if (!e.repeat) pickSite(site);
@@ -193,6 +214,7 @@ function zoom(map, action) {
     // Fit the entire drawing, including the outer charge boxes. Force no
     // minimum zoom when the map is narrow or mounted on a hidden tab.
     if (action === 'fit') {
+        pan = null;
         svg.style.removeProperty('width');
         svg.style.removeProperty('max-height');
         frame.scrollLeft = frame.scrollTop = 0;
@@ -218,7 +240,7 @@ element.addEventListener('click', e => {
     if (!map) return;
     const site = siteFor(e.target);
     if (site) return pickSite(site);
-    clearAtom(map);
+    picks.leave('2d');
     const button = e.target.closest('.map-tools button');
     if (!button) return;
     const mode = button.dataset.mode;

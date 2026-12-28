@@ -137,6 +137,10 @@ const rotate = p => basis.map(axis => dot(axis,p));
 const screen = p => [cx+p[0]*scale, cy-p[1]*scale];
 let model, basis, points, arrow, uniforms, width, height, cx, cy, scale, ratio;
 let surface=true, zoom=1, drag=null, request=0, panX=0, panY=0;
+// The Atoms tab reuses this camera and canvas. Fit a bare molecule there
+// without changing the surface, charge visibility, zoom or pan controls.
+const showSurface=()=>surface && !picks.comparing;
+const showBalls=()=>picks.comparing || model.molecule;
 const selected=picks.selected;
 const labelHits=[], chargeLinks=new Map(), occupied=[], offsets=new Map();
 let error = '';
@@ -174,9 +178,9 @@ function renderModel() {
     gl.uniform3fv(u.background,bg);
     gl.uniform2f(u.origin,cx*ratio,canvas.height-cy*ratio);
     gl.uniform1f(u.scale,scale*ratio);
-    gl.uniform1f(u.opacity,surface ? model.opacity : 0);
+    gl.uniform1f(u.opacity,showSurface() ? model.opacity : 0);
     gl.uniform1f(u.factor,model.factor/model.limit);
-    gl.uniform1i(u.molecule,model.molecule);
+    gl.uniform1i(u.molecule,showBalls());
     gl.uniform1i(u.n,points.length);
     gl.uniform1i(u.m,model.bonds.length);
     gl.uniform4fv(u.spheres,points.flatMap((p,i)=>[...p,model.atoms[i].r]));
@@ -188,7 +192,7 @@ function renderModel() {
     gl.uniform4iv(u.edges,edges);
     // Limit the shader to the projected bounds, especially for long, thin structures.
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
-    const r=Math.max(...model.atoms.map(a=>surface?a.r:a.ball))+.05;
+    const r=Math.max(...model.atoms.map(a=>showSurface()?a.r:a.ball))+.05;
     const x=(cx+(Math.min(...xs)-r)*scale)*ratio;
     const y=canvas.height-(cy-(Math.min(...ys)-r)*scale)*ratio;
     gl.enable(gl.SCISSOR_TEST);
@@ -215,6 +219,21 @@ function crossesLabel(ax,ay,bx,by,x,y,w) {
     return Math.abs(2*x-ax-bx)<Math.abs(dx)+w && Math.abs(2*y-ay-by)<Math.abs(dy)+20 &&
         Math.abs((x-ax)*dy-(y-ay)*dx)<Math.abs(dy)*w/2+Math.abs(dx)*10;
 }
+function drawRings(centers) {
+    if(!showBalls()) return;
+    centers.forEach((p,i)=>{
+        const atom=model.atoms[i], r=atom.ball*scale;
+        if(atom.flagged) {
+            ctx.strokeStyle='#d62a98'; ctx.lineWidth=2; ctx.beginPath();
+            ctx.arc(...p,r+2,0,2*Math.PI); ctx.stroke();
+        }
+        if(selected.has(i)) {
+            ctx.beginPath(); ctx.arc(...p,r+(picks.comparing?2:4),0,2*Math.PI);
+            ctx.strokeStyle='#735113'; ctx.lineWidth=picks.comparing?3:5; ctx.stroke();
+            ctx.strokeStyle='#ffda51'; ctx.lineWidth=picks.comparing?2:3; ctx.stroke();
+        }
+    });
+}
 function notes() {
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.clearRect(0,0,width,height);
@@ -227,6 +246,7 @@ function notes() {
     const tags=[], leaders=[], onBall=[], displaced=new Set();
     labelHits.length=occupied.length=0;
     chargeLinks.clear();
+    if(picks.comparing) return drawRings(centers);
     // Keep the dipole arrowhead clear of all labels at any camera angle.
     if(arrow) occupied.push([...screen(rotate(arrow[1])),32]);
     // Project the anchors with the molecule, then draw upright in screen space.
@@ -333,18 +353,7 @@ function notes() {
         }
         callout(b,14,'μ '+Math.hypot(...model.dipole).toFixed(2)+' D',color,bg,75);
     } else if(model.dipole) chip(59,20,'μ < 0.005 D',ink,bg,100);
-    if(model.molecule) centers.forEach((p,i)=>{
-        const atom=model.atoms[i], r=atom.ball*scale;
-        if(atom.flagged) {
-            ctx.strokeStyle='#d62a98'; ctx.lineWidth=2; ctx.beginPath();
-            ctx.arc(...p,r+2,0,2*Math.PI); ctx.stroke();
-        }
-        if(selected.has(i)) {
-            ctx.beginPath(); ctx.arc(...p,r+4,0,2*Math.PI);
-            ctx.strokeStyle='#735113'; ctx.lineWidth=5; ctx.stroke();
-            ctx.strokeStyle='#ffda51'; ctx.lineWidth=3; ctx.stroke();
-        }
-    });
+    drawRings(centers);
     // Place the pinned charges first. A crowded atom gets one combined label.
     if(model.molecule) for(const i of new Set([...selected,...centers.keys()])) {
         if(!picks.visible(i) && !displaced.has(i)) continue;
@@ -424,6 +433,24 @@ function popup(x,y,text) {
     tip.style.left=clamp(x-tip.offsetWidth/2,3,width-tip.offsetWidth-3)+'px';
     tip.style.top=clamp(y-tip.offsetHeight-6,3,height-tip.offsetHeight-3)+'px';
 }
+function showAtom(atom) {
+    if(atom===null || error || !model?.atoms[atom] || !points?.[atom] || !frame.clientWidth) return clearHover();
+    const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
+    fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
+    root.classList.add('inspecting');
+    const r=a.ball*scale;
+    highlightPair(atom,px,py,r);
+    tip.hidden=true;
+    if(picks.comparing) {
+        tip.textContent=a.symbol+atom+'  '+q;
+        tip.hidden=false;
+        placeTableCharge(tip,atom,points.map((p,i)=>[...screen(p),model.atoms[i].ball*scale]),true);
+    } else if(!chargeLinks.has(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
+}
+function endInspection() {
+    picks.leave('3d');
+    if(picks.current===null) clearHover();
+}
 function inspect(e,pick=false) {
     if(!model?.atoms.length || error || drag || request || !points) return;
     const rect=canvas.getBoundingClientRect();
@@ -434,7 +461,7 @@ function inspect(e,pick=false) {
     points.forEach(([a,b,c],i)=>{
         const d2=(u-a)**2+(v-b)**2, {r,ball}=model.atoms[i];
         if(d2<=r*r) shell=Math.max(shell,c+Math.sqrt(r*r-d2));
-        if(model.molecule && d2<=ball*ball) {
+        if(showBalls() && d2<=ball*ball) {
             const z=c+Math.sqrt(ball*ball-d2);
             if(z>front) { front=z; atom=i; }
         }
@@ -456,18 +483,11 @@ function inspect(e,pick=false) {
     else if(atom<0) atom=connectorAt(x,y);
     if(atom>=0) {
         if(pick && !model.preview && !picks.toggle(atom)) return;
-        const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
-        if(fields[1].textContent!==String(atom)) {
-            fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
-            root.classList.add('inspecting');
-            const r=a.ball*scale;
-            highlightPair(atom,px,py,r);
-            tip.hidden=true;
-            if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
-        }
+        if(model.preview) showAtom(atom);
+        else picks.inspect('3d',atom);
     } else {
-        clearHover();
-        if(surface && Number.isFinite(shell)) {
+        endInspection();
+        if(showSurface() && Number.isFinite(shell)) {
             const value=points.reduce((s,[a,b,c],i)=>s+model.atoms[i].q/Math.hypot(u-a,v-b,shell-c),0);
             popup(x,y<40?y+45:y-4,'ESP '+signed(value*model.factor,2)+' kcal/mol');
         }
@@ -478,7 +498,7 @@ function inspect(e,pick=false) {
 // WebGL rendering. Use the same projected atom centers as the gold pins.
 function previewGroup() {
     if (previewLayer.childElementCount) previewLayer.replaceChildren();
-    if (!picks.preview.size || !model?.molecule || !points || !frame.clientWidth || error) return;
+    if (!picks.preview.size || !model || !showBalls() || !points || !frame.clientWidth || error) return;
     for (const i of picks.preview) {
         if (!points[i]) continue;
         const [x,y]=screen(points[i]);
@@ -501,7 +521,7 @@ function draw() {
     // A pinned label has an extra decimal, units and a border. Reserve more
     // room for a full selection on narrow screens without changing the zoom.
     const area=tagCount*3600+selected.size*1750+(picks.sceneMode!=='none'?model.atoms.length*430:0);
-    const needed=model.molecule ? Math.ceil(area/usableWidth) : 0;
+    const needed=model.molecule && !picks.comparing ? Math.ceil(area/usableWidth) : 0;
     const minimum=needed>320 ? needed+'px' : '';
     if(frame.style.minHeight!==minimum) {
         frame.style.minHeight=minimum;
@@ -515,17 +535,18 @@ function draw() {
     }
     points=model.atoms.map(a=>rotate(a.p));
     // Fit a rotation-invariant bounding sphere so the model never pulses during a drag.
-    const half=(width-(surface?52:0))/2;
-    cx=half+panX; cy=height/2+panY;
-    const radius=Math.max(...model.atoms.map(a=>Math.hypot(...a.p)+(surface?a.r:a.ball)),
-                          ...(arrow||[]).map(p=>Math.hypot(...p)));
-    scale=zoom*Math.max(10, Math.min(half,height/2)-18)/radius;
+    const half=(width-(showSurface()?52:0))/2;
+    cx=half+(picks.comparing?0:panX); cy=height/2+(picks.comparing?0:panY);
+    const radius=Math.max(...model.atoms.map(a=>Math.hypot(...a.p)+(showSurface()?a.r:a.ball)),
+                          ...(picks.comparing?[]:arrow||[]).map(p=>Math.hypot(...p)));
+    scale=(picks.comparing?1:zoom)*Math.max(10, Math.min(half,height/2)-(picks.comparing?9:18))/radius;
     renderModel();
     previewGroup();
     notes();
+    if(picks.current!==null) showAtom(picks.current);
 }
 function redraw() {
-    clearHover();
+    endInspection();
     if(!request) request=requestAnimationFrame(draw);
 }
 function toolbar() {
@@ -548,11 +569,12 @@ function toolbar() {
     canvas.hidden=overlay.hidden=find('.gl-footer').hidden=!ready;
 }
 function syncScene(reason) {
+    if(reason==='hover') return showAtom(picks.current);
     if (reason==='preview') return previewGroup();
     if (!picks.preview.size && previewLayer.childElementCount) previewLayer.replaceChildren();
     clearHover();
     if(reason==='clear') frame.style.minHeight='';
-    if(reason!=='pick') offsets.clear();
+    if(reason!=='pick' && reason!=='layout') offsets.clear();
     toolbar();
     if(reason==='pick') {
         // Paint immediately so a tap gets its readout after the label is placed.
@@ -634,13 +656,14 @@ action('fit').onclick=reset;
 action('in').onclick=()=>magnify(1.2);
 action('out').onclick=()=>magnify(1/1.2);
 canvas.addEventListener('wheel',e=>{
+    if(picks.comparing) return;
     e.preventDefault(); magnify(Math.exp(-clamp(e.deltaY,-180,180)*.0016));
 },{passive:false});
 canvas.addEventListener('dblclick',reset);
 canvas.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0) return;
-    clearHover(); canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey};
+    endInspection(); canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey && !picks.comparing};
 });
 canvas.addEventListener('pointermove',e=>{
     if(!e.isPrimary) return;
@@ -660,18 +683,18 @@ canvas.addEventListener('pointerup',e=>{
     drag=null;
     if(tap) inspect(e,true);
 });
-canvas.addEventListener('pointercancel',()=>{ drag=null; clearHover(); });
+canvas.addEventListener('pointercancel',()=>{ drag=null; endInspection(); });
 canvas.addEventListener('lostpointercapture',()=>{ drag=null; });
-canvas.addEventListener('pointerleave',e=>{ if(e.pointerType!=='touch') clearHover(); });
-canvas.addEventListener('blur',clearHover);
+canvas.addEventListener('pointerleave',e=>{ if(e.pointerType!=='touch') endInspection(); });
+canvas.addEventListener('blur',endInspection);
 canvas.addEventListener('keydown',e=>{
     const keys={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};
     if(e.key in keys) { e.preventDefault(); orbit(...keys[e.key]); }
-    if(e.key==='Escape') clearHover();
+    if(e.key==='Escape') picks.leave();
     if(e.key==='Home') reset();
 });
 canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault(); error='Restoring 3D view…'; clearHover(); toolbar();
+    e.preventDefault(); error='Restoring 3D view…'; endInspection(); toolbar();
 });
 canvas.addEventListener('webglcontextrestored',()=>{ setup(); update(); });
 setup();

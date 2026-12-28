@@ -64,7 +64,8 @@ function checkPairs() {
             const side=id+(node===charge?' charge':' atom');
             if(!site.contains(hit)) { errors.push(side+' hit test'); continue; }
             move(hit);
-            if(current()!==site || map.querySelectorAll('.site.current').length!==1 ||
+            if(current()!==site || document.querySelector('tr.current')?.dataset.atom!==id ||
+                map.querySelectorAll('.site.current').length!==1 ||
                 !line.classList.contains('current') || map.querySelectorAll('.leaders .current').length!==1)
                 errors.push(side+' pair');
             if([atom,charge,line].some((n,i)=>stroke(n)===normal[i])) errors.push(side+' styling');
@@ -74,7 +75,8 @@ function checkPairs() {
             }
             if(output.textContent!==total || picked()!==before) errors.push(side+' changed selection');
             move(svg);
-            if(current() || line.classList.contains('current') || [atom,charge,line].some((n,i)=>stroke(n)!==normal[i]))
+            if(current() || document.querySelector('tr.current') || line.classList.contains('current') ||
+                [atom,charge,line].some((n,i)=>stroke(n)!==normal[i]))
                 errors.push(side+' did not clear');
         }
     }

@@ -754,8 +754,20 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
                 domain_html = gr.HTML("", apply_default_css=False,
                                       js_on_load=SELECTION_JS + Path(HERE, "functional_groups.js").read_text(encoding="utf-8"))
         with gr.Column(scale=8, min_width=370, elem_id="viewer"):
-            with gr.Tabs(elem_id="views", overflow_behavior="wrap") as views:
-                with gr.Tab("3D surface", id="surface"):
+            # The table needs both drawings on its first visit. Keep these
+            # components mounted together even when Gradio defers inactive tabs.
+            with gr.Column(elem_id="views"):
+                with gr.Tabs(elem_id="view-tabs", overflow_behavior="wrap") as views:
+                    gr.Tab("3D surface", id="surface")
+                    gr.Tab("2D charges", id="depict")
+                    gr.Tab("Atoms", id="atoms")
+                    with gr.Tab("Statistics", id="stats"):
+                        stats_out = gr.Markdown()
+                        hist_out = gr.Plot(show_label=False)
+                    with gr.Tab("Downloads", id="files"):
+                        gr.Markdown("**Selected molecule** · SDF, PQR, XYZ, atom and surface CSVs, mesh and JSON summary. Atom indices start at 0 in the viewer and CSV. PQR serials start at 1.")
+                        files_out = gr.File(file_count="multiple", label="Files", interactive=False)
+                with gr.Column(elem_id="surface"):
                     fig_out = gr.HTML(value=empty_figure(), elem_id="surface-plot", apply_default_css=False,
                                        html_template=Path(HERE, "viewer3d.html").read_text(encoding="utf-8"),
                                        js_on_load=SELECTION_JS + Path(HERE, "viewer3d.js").read_text(encoding="utf-8"))
@@ -769,11 +781,11 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
                             opacity = gr.Slider(0.2, 1.0, value=0.65, step=0.05, label="Opacity")
                             color_mode = gr.Radio(["Auto (symmetric)", "Fixed range"], value="Auto (symmetric)", label="Color scale")
                             fixed_limit = gr.Slider(5, 80, value=40, step=1, label="Fixed range ± (kcal/mol)")
-                with gr.Tab("2D charges", id="depict"):
+                with gr.Column(elem_id="depict"):
                     depict_out = gr.HTML(apply_default_css=False, elem_id="charge-map",
                                          js_on_load=SELECTION_JS + Path(HERE, "charge_layout.js").read_text(encoding="utf-8")
                                          + "\n" + Path(HERE, "charge_map.js").read_text(encoding="utf-8"))
-                with gr.Tab("Atoms", id="atoms"):
+                with gr.Column(elem_id="atoms"):
                     gr.Markdown("**Charge reliability** &nbsp; Charges on exposed atoms are generally more reliable than those on buried atoms.")
                     # Keep the predict API's original DataFrame output. The visible table uses
                     # the same rows and atom indices as the scene and the atom CSV.
@@ -781,12 +793,6 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
                     gr.HTML(elem_id="atom-table", apply_default_css=False,
                             html_template=Path(HERE, "atom_table.html").read_text(encoding="utf-8"),
                             js_on_load=SELECTION_JS + Path(HERE, "atom_table.js").read_text(encoding="utf-8"))
-                with gr.Tab("Statistics", id="stats"):
-                    stats_out = gr.Markdown()
-                    hist_out = gr.Plot(show_label=False)
-                with gr.Tab("Downloads", id="files"):
-                    gr.Markdown("**Selected molecule** · SDF, PQR, XYZ, atom and surface CSVs, mesh and JSON summary. Atom indices start at 0 in the viewer and CSV. PQR serials start at 1.")
-                    files_out = gr.File(file_count="multiple", label="Files", interactive=False)
     with gr.Accordion("About & validation", open=False, elem_id="about"):
         gr.Markdown(about_markdown())
 

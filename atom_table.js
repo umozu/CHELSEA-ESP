@@ -7,7 +7,8 @@ const filter=find('[data-action="filter"]'), clear=find('[data-mode="clear"]');
 const select=find('[data-mode="select"]');
 const copy=find('[data-action="copy"]'), expand=find('[data-action="expand"]');
 const hint=find('.row-hint'), count=find('.row-count');
-const rowHelp='Click a row to pin or unpin an atom. The r1 and r2 columns count matching environments in training.';
+const rowHelp='Hover over a row or atom to trace its charge. Click to pin or unpin.';
+const views=panel.closest('#views');
 const headers={
     'atom':'Atom', 'element':'Element', 'bonded to':'Bonded to', 'q CHELPG (e)':'CHELPG\n(e)',
     'q mean over conformers (e)':'Mean q\n(e)', 'SD over conformers (e)':'SD\n(e)',
@@ -17,6 +18,36 @@ const headers={
 const fmt=(v,places)=>(v>0?'+':'')+v.toFixed(places).replace('-','−');
 let rows=[], columns=[], sortCol=0, direction=1, filtered=false;
 let pending=null, latest=null, previewTop=null;
+// Both apps have the same three panels. Display the actual drawings above
+// the table, so a transient highlight can be seen before the pointer leaves.
+function layout() {
+    if(!views) return;
+    const tab=views.querySelector('[role=tab][aria-selected=true]');
+    const mode=tab?.dataset.tabId || tab?.getAttribute('aria-controls');
+    const tabs=views.querySelector('#view-tabs');
+    if(tabs) {
+        views.dataset.localTab=mode || 'surface';
+        for(const button of tabs.querySelectorAll('[data-tab-id]')) {
+            const id=button.dataset.tabId, panel=views.querySelector(':scope > #'+id);
+            if(!panel) continue;
+            button.id='tab-'+id;
+            button.setAttribute('aria-controls',id);
+            panel.setAttribute('role','tabpanel');
+            panel.setAttribute('aria-labelledby',button.id);
+        }
+    }
+    const active=rows.length>0 && mode==='atoms';
+    views.classList.toggle('atom-compare',active);
+    picks.compare(active);
+}
+if(views) {
+    layout();
+    new MutationObserver(()=>{
+        picks.leave();
+        layout();
+    }).observe(views,{subtree:true,attributes:true,attributeFilter:['aria-selected']});
+    views.addEventListener('keydown',e=>{ if(e.key==='Escape') picks.leave(); });
+}
 function make(tag,text) {
     const node=document.createElement(tag);
     if(text!==undefined) node.textContent=text;
@@ -55,21 +86,24 @@ function revealPreview(matches) {
 
 function syncPreview(reason) {
     const matches=[];
-    if(picks.preview.size && previewTop===null && scrollBox.clientHeight) previewTop=scrollBox.scrollTop;
+    const fromDrawing=picks.current!==null && picks.source!=='atoms';
+    if((picks.preview.size || fromDrawing) && previewTop===null && scrollBox.clientHeight) previewTop=scrollBox.scrollTop;
     for(const row of rows) {
         const preview=picks.preview.has(row.id);
+        const current=picks.current===row.id;
         row.tr.classList.toggle('preview',preview);
+        row.tr.classList.toggle('current',current);
         // Temporarily show matches even in Selected only. Their checkboxes
         // and the selected-only copy still reflect only real picks.
-        row.tr.hidden=filtered && !preview && !picks.selected.has(row.id);
-        if(preview) matches.push(row);
+        row.tr.hidden=filtered && !preview && !current && !picks.selected.has(row.id);
+        if(preview || (current && fromDrawing)) matches.push(row);
     }
-    hint.classList.toggle('preview',matches.length>0);
-    if(matches.length) {
+    hint.classList.toggle('preview',picks.preview.size>0);
+    if(picks.preview.size) {
         hint.textContent='Preview · '+matches.map(r=>r.data[1]+r.id).join(', ');
-        revealPreview(matches);
-    } else {
-        if(hint.textContent!==rowHelp) hint.textContent=rowHelp;
+    } else if(hint.textContent!==rowHelp) hint.textContent=rowHelp;
+    if(matches.length) revealPreview(matches);
+    else {
         // A click commits the highlighted rows where the user saw them.
         if(previewTop!==null && reason!=='group') scrollBox.scrollTop=previewTop;
         previewTop=null;
@@ -80,7 +114,7 @@ function syncRows(reason) {
     const n=picks.selected.size;
     if(!n) filtered=false;
     syncPreview(reason);
-    if(reason==='preview') return;
+    if(reason==='preview' || reason==='hover') return;
     select.disabled=!picks.canSelectAll;
     clear.disabled=!picks.active;
     filter.disabled=!n;
@@ -102,6 +136,7 @@ function syncRows(reason) {
     latest=last;
 }
 function orderBy(col) {
+    picks.leave();
     direction=sortCol===col ? -direction : 1;
     sortCol=col;
     for(const [i,th] of Array.from(head.children).entries()) {
@@ -127,6 +162,7 @@ function renderTable(key,table) {
     scrollBox.hidden=!table;
     if(!table) {
         hint.textContent='Enter a valid SMILES to see the atoms.';
+        layout();
         return;
     }
     columns=table.columns;
@@ -169,26 +205,40 @@ function renderTable(key,table) {
     body.append(fragment);
     scrollBox.scrollTop=scrollBox.scrollLeft=0;
     picks.bind('atoms',key,syncRows,find('.charge-sum'));
+    layout();
 }
 
+function inspectRow(e) {
+    if(e.pointerType==='touch') return;
+    const tr=e.target.closest('tr[data-atom]');
+    if(tr && !tr.hidden) picks.inspect('atoms',Number(tr.dataset.atom));
+}
+body.addEventListener('pointerover',inspectRow);
+body.addEventListener('pointermove',inspectRow);
+body.addEventListener('pointerleave',()=>picks.leave('atoms'));
+body.addEventListener('pointercancel',()=>picks.leave('atoms'));
+body.addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) inspectRow(e); });
+body.addEventListener('focusout',()=>picks.leave('atoms'));
 body.addEventListener('click',e=>{
     const row=e.target.closest('tr[data-atom]');
     if(!row || !window.getSelection().isCollapsed) return;
     picks.toggle(Number(row.dataset.atom));
+    if(e.detail===0 || e.pointerType==='mouse') inspectRow(e);
 });
 select.onclick=()=>picks.selectAll();
 clear.onclick=()=>picks.clear();
 filter.onclick=()=>{
+    picks.leave();
     filtered=!filtered;
     syncRows('filter');
     scrollBox.scrollTop=0;
 };
 expand.onclick=async()=>{
-    if(document.fullscreenElement===panel) await document.exitFullscreen();
-    else await panel.requestFullscreen();
+    if(document.fullscreenElement===views) await document.exitFullscreen();
+    else await views.requestFullscreen();
 };
-panel.addEventListener('fullscreenchange',()=>{
-    expand.textContent=document.fullscreenElement===panel?'Exit fullscreen':'Fullscreen';
+views?.addEventListener('fullscreenchange',()=>{
+    expand.textContent=document.fullscreenElement===views?'Exit fullscreen':'Fullscreen';
 });
 if(!document.fullscreenEnabled) expand.hidden=true;
 copy.onclick=async()=>{

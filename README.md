@@ -84,7 +84,9 @@ CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1
 
 | 2D charges | Atoms |
 | --- | --- |
-| ![The imine N5 and C6 with pinned charges](docs/charges.png) | ![The same two atom rows selected with the same CHELPG sum](docs/atoms.png) |
+| ![The imine N5 and C6 with pinned charges](docs/charges.png) | ![A highlighted atom and its CHELPG charge in both structures above the selected imine rows](docs/atoms.png) |
+
+In **Atoms**, hover over a row to see the atom and its CHELPG charge in both drawings. Hover over either drawing to bring the matching row into view. Move away to return to your place in the table. You can rotate the 3D model or click an atom in either drawing to pin it.
 
 **2D charges** opens with each predicted charge beside its atom. In both **2D** and **3D**, hover over an atom or its charge to highlight the pair and the line between them in teal. Gold marks your selections. Hovering leaves the selection and its sum unchanged. The 3D PNG includes your pins and omits the temporary hover highlight.
 

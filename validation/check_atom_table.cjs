@@ -11,6 +11,7 @@ class Element {
     append(...nodes){this.children.push(...nodes);}
     replaceChildren(...nodes){this.children=nodes;}
     querySelector(){return null;}
+    closest(){return null;}
 }
 const fakeDocument={createElement:()=>new Element(),createDocumentFragment:()=>new Element(),fullscreenEnabled:false};
 const workspace={}, panel=new Element(), parts=new Map();
@@ -80,7 +81,22 @@ function snapshot(){
     assert.equal(view.rows.filter(r=>r.tr.styles.has('pinned')).length,2);
     filter.onclick(); picks.previewGroup([0,2]);
     await checkCopy([1,3]);
+    picks.previewGroup();
+    for(const source of ['2d','3d','atoms']) {
+        picks.inspect(source,0);
+        const current=view.rows.filter(r=>r.tr.styles.has('current'));
+        assert.deepEqual(current.map(r=>r.id),[0]);
+        assert(!current[0].tr.hidden);
+        picks.leave(source==='2d'?'3d':'2d');
+        assert.equal(picks.current,0);
+        assert.equal(sums[2].textContent,'+0.1228 e');
+        await checkCopy([1,3]);
+        picks.leave(source);
+        assert(current[0].tr.hidden && !current[0].tr.styles.has('current'));
+    }
+    picks.inspect('2d',2);
     picks.clear(); assert.equal(sums[2].textContent,'');
+    assert.equal(picks.current,null);
     assert(view.rows.every(r=>!r.tr.hidden && !r.tr.styles.has('preview') && !r.tr.styles.has('pinned')));
     picks.previewGroup([2]);picks.bind('3d','b',()=>{},sums[0],atoms);picks.setTable('b',table);
     assert(!picks.preview.size && !picks.selected.size);

@@ -4,6 +4,7 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
+    let current = null, source = null, comparing = false;
     let charges = [];
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
@@ -42,7 +43,8 @@ function createAtomSelection() {
         }
     }
     function notify(reason) {
-        if (reason !== 'preview') {
+        if (reason !== 'preview' && reason !== 'hover') {
+            current = source = null;
             updateSums();
             refreshGroups?.(key);
         }
@@ -52,6 +54,28 @@ function createAtomSelection() {
     }
     return {
         selected, preview,
+        get current() { return current; },
+        get source() { return source; },
+        get comparing() { return comparing; },
+        // Only the owner can end an inspection. A delayed blur or pointerout
+        // from another view must not erase the new highlight.
+        inspect(view, i) {
+            if (listeners.get(view)?.key !== key || !Number.isInteger(i) || i < 0 || i >= charges.length) return;
+            if (source === view && current === i) return;
+            source = view;
+            current = i;
+            notify('hover');
+        },
+        leave(view) {
+            if (current === null || (view && view !== source)) return;
+            current = source = null;
+            notify('hover');
+        },
+        compare(active) {
+            if (comparing === active) return;
+            comparing = active;
+            notify('layout');
+        },
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
@@ -76,6 +100,7 @@ function createAtomSelection() {
         // the actual selection, charge totals or the checked state of a card.
         previewGroup(indices = []) {
             if (!indices.length && !preview.size) return;
+            if (indices.length) this.leave();
             preview.clear();
             for (const i of indices) {
                 if (Number.isInteger(i) && i >= 0 && i < charges.length) preview.add(i);
@@ -182,4 +207,48 @@ function bindAtomLabels(control) {
     }
     control.onchange = () => picks.setLabelMode(control.value);
     return control;
+}
+
+// In the small Atoms panels, leave the molecule readable. Look around the
+// highlighted disc for the closest free space, in CSS pixels in either view.
+function placeTableCharge(pop, id, discs, rotatable=false) {
+    if(!pop.offsetParent) return;
+    const {clientWidth:width, clientHeight:height}=pop.offsetParent;
+    const w=pop.offsetWidth, h=pop.offsetHeight;
+    const [cx,cy,r]=discs[id];
+    let best=Infinity, position;
+    function consider(left,top) {
+        const x=Math.max(3,Math.min(left,width-w-3)), y=Math.max(3,Math.min(top,height-h-3));
+        const dx=Math.max(x-cx,Math.min(0,x+w-cx)), dy=Math.max(y-cy,Math.min(0,y+h-cy));
+        const distance=Math.hypot(dx,dy);
+        if(distance<r+5 || distance>=best) return;
+        let cost=distance+Math.abs(x+w/2-cx)*.1+Math.abs(y+h/2-cy)*.04;
+        if(x<39 && y<29) cost+=200; // view badge
+        if(rotatable && x+w>width-85 && y+h>height-22) cost+=200;
+        for(const [u,v,b] of discs) {
+            if(u+b+2>x && u-b-2<x+w && v+b+2>y && v-b-2<y+h) cost+=500;
+            const t=((u-cx)*dx+(v-cy)*dy)/(distance*distance);
+            if(t>0 && t<1 && Math.hypot(u-cx-dx*t,v-cy-dy*t)<b+1) cost+=35;
+        }
+        if(cost<best) {
+            best=cost;
+            position={x,y,dx,dy,distance};
+        }
+    }
+    for(let gap=r+8;gap<Math.min(best,Math.max(width,height));gap+=8) {
+        for(const shift of [.5,.25,.75,.08,.92]) {
+            consider(cx-w*shift,cy-gap-h);
+            consider(cx-w*shift,cy+gap);
+            consider(cx+gap,cy-h*shift);
+            consider(cx-gap-w,cy-h*shift);
+        }
+    }
+    if(!position) return;
+    const {x,y,dx,dy,distance}=position;
+    pop.style.left=x+'px';
+    pop.style.top=y+'px';
+    pop.style.setProperty('--stem-x',cx+dx-x-1+'px');
+    pop.style.setProperty('--stem-y',cy+dy-y-2+'px');
+    pop.style.setProperty('--stem-length',Math.max(0,distance-r-3)+'px');
+    pop.style.setProperty('--stem-angle',Math.atan2(-dy,-dx)+'rad');
 }

@@ -50,9 +50,7 @@
 }
 .atom-browser tbody tr { cursor: pointer; --row-bg: var(--paper); }
 .atom-browser tbody tr:nth-child(even) { --row-bg: #faf9f3; }
-.atom-browser tbody tr:hover { --row-bg: #fbf3d5; }
 .atom-browser tbody tr.pinned { --row-bg: #fff0b4; }
-.atom-browser tbody tr.pinned:hover { --row-bg: #ffe68a; }
 .atom-browser tbody tr.pinned td:first-child { box-shadow: inset 4px 0 #d6a41d; }
 .atom-browser tbody tr.preview:not(.pinned) { --row-bg: #d2f5eb; }
 .atom-browser tbody tr.preview td:first-child { box-shadow: inset 4px 0 #258e7c; }
@@ -61,6 +59,13 @@
 }
 .atom-browser tbody tr.preview.pinned td:first-child {
   box-shadow: inset 4px 0 #258e7c, inset 7px 0 #d6a41d, inset 0 1.5px #459d88, inset 0 -1.5px #459d88;
+}
+.atom-browser tbody tr.current { --row-bg: #d6f6eb; }
+.atom-browser tbody tr.current td { color: #084c40; box-shadow: inset 0 1px #65baa4, inset 0 -1px #65baa4; }
+.atom-browser tbody tr.current td:first-child { box-shadow: inset 4px 0 #086756, inset 0 1px #65baa4, inset 0 -1px #65baa4; }
+.atom-browser tbody tr.current td:nth-child(4) { background: #abeed9; font-weight: 700; }
+.atom-browser tbody tr.current.pinned td:first-child {
+  box-shadow: inset 4px 0 #086756, inset 7px 0 #d6a41d, inset 0 1px #65baa4, inset 0 -1px #65baa4;
 }
 .atom-browser tbody tr:last-child td { border-bottom: 0; }
 .atom-browser td { font-size: 13px; background: var(--row-bg); }
@@ -71,5 +76,85 @@
 .atom-browser button:focus-visible { outline: 2px solid #447568; outline-offset: -2px; }
 .atom-browser .row-hint { font-size: 12px; color: var(--soft-ink); margin-top: 10px; }
 .atom-browser .row-hint.preview { color: #18675c; font-weight: 600; }
-.atom-browser:fullscreen { padding: 22px; background: #fffefa; overflow: auto; }
-.atom-browser:fullscreen .row-scroll { max-height: calc(100vh - 155px); }
+
+/* Gradio mounts tab children on demand. Its navigation controls the three
+   always-mounted views below it, and the other tabs keep their own panels. */
+#views[data-local-tab]:not([data-local-tab="depict"]) > #depict,
+#views[data-local-tab]:not([data-local-tab="surface"]) > #surface,
+#views[data-local-tab]:not([data-local-tab="atoms"]) > #atoms { display: none; }
+#views:is([data-local-tab="surface"],[data-local-tab="depict"],[data-local-tab="atoms"]) > #view-tabs > [role="tabpanel"] {
+  display: none !important;
+}
+/* Show the same live structures together only while Atoms is active. */
+#workspace #views.atom-compare {
+  --drawing-height: clamp(198px, 28vh, 305px);
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px; align-content: start;
+}
+#views.atom-compare > :is([role=tablist],#view-tabs,#atoms) { grid-column: 1/-1; }
+#workspace #views.atom-compare > :is(#depict,#surface) {
+  grid-row: 2; display: block !important; position: relative; min-width: 0;
+  padding: 0; margin: 0; border-radius: 13px; border: 1px solid var(--line);
+  overflow: hidden; background: var(--paper);
+}
+#views.atom-compare > #depict { grid-column: 1; }
+#views.atom-compare > #surface { grid-column: 2; }
+#workspace #views.atom-compare > #atoms { padding-top: 0; min-width: 0; grid-row: 3; }
+#views.atom-compare > :is(#depict,#surface)::before {
+  position: absolute; top: 7px; left: 8px; z-index: 1; pointer-events: none;
+  padding: 3px 7px; border-radius: 6px; background: #f5f1df; color: #645936; font: 700 12px/1.25 "Segoe UI",sans-serif;
+}
+#workspace #views.atom-compare > #depict::before { content: '2D'; }
+#workspace #views.atom-compare > #surface::before { content: '3D'; }
+#views.atom-compare > #surface::after {
+  content: 'Drag to rotate'; font-size: 11px; color: #716c5b;
+  position: absolute; right: 10px; bottom: 7px; pointer-events: none;
+}
+#views.atom-compare > #surface:has(.dark)::after { color: #dedacc; }
+#workspace #views.atom-compare :is(#surface,#depict) :is(.map-tools,.atom-info,.map-key,.gl-footer,#tools,#appearance,.gr-accordion),
+#workspace #views.atom-compare :is(.map-window .leaders,.map-window .site .value),
+#workspace #views.atom-compare > #surface:has(.gl-status:not([hidden])) { display: none !important; }
+#views.atom-compare:has(.gl-status:not([hidden])) > #depict { grid-column: 1/-1; }
+#views.atom-compare :is(.gl-frame,.map-window) {
+  height: var(--drawing-height); min-height: 0 !important; max-height: none; overflow: hidden;
+  margin: 0; border-radius: 0; box-shadow: none;
+}
+#views.atom-compare .map-window svg { width: 100% !important; height: 100%; max-height: none !important; }
+#views.atom-compare .map-window text { font-size: 20px; }
+#views.atom-compare .map-window .site:is(.current,.pinned,.preview) :is(.pin-outline,.target) { vector-effect: non-scaling-stroke; }
+#views.atom-compare .map-window .site.current .target { stroke-width: 2.5px; }
+#views.atom-compare .map-window .site.pinned:not(.current) .target { stroke-width: 2px; }
+#views.atom-compare .map-pop:not([hidden]) {
+  display: block; padding: 3px 7px; font: 700 12px/1.4 "Segoe UI",sans-serif; white-space: pre;
+  background: #c3f4e4; color: #084c40; border: 1.5px solid #086756; box-shadow: 0 1px 3px #17483718;
+}
+#views.atom-compare .map-pop::after {
+  content: ''; position: absolute; left: var(--stem-x); top: var(--stem-y);
+  width: var(--stem-length); height: 2px; transform: rotate(var(--stem-angle)); transform-origin: 0 50%;
+  background: #086756; box-shadow: 0 0 0 1px #d6f6eb; border-radius: 1px;
+}
+#views.atom-compare .atom-browser .row-scroll { max-height: clamp(220px,100vh - var(--drawing-height) - 302px,535px); }
+#workspace #views:fullscreen { padding: 18px; box-sizing: border-box; background: var(--paper); overflow: auto; }
+#workspace #views:fullscreen > :is([role=tablist],#view-tabs) { display: none; }
+#views.atom-compare:fullscreen .atom-browser .row-scroll { max-height: calc(100vh - var(--drawing-height) - 185px); }
+@media (max-width: 650px) {
+  #workspace #views.atom-compare { gap: 8px; --drawing-height: clamp(155px,25vh,222px); }
+  #views.atom-compare > #surface::after { font-size: 10px; bottom: 4px; right: 6px; }
+  #views.atom-compare > :is(#depict,#surface)::before { font-size: 10px; padding: 2px 5px; top: 4px; left: 4px; }
+  #views.atom-compare .map-pop:not([hidden]) { font-size: 11px; padding: 2px 5px; }
+  #views.atom-compare .map-window .site :is(.number,.symbol) { display: none; }
+  #views.atom-compare .map-window .site:is(.current,.pinned,.preview) :is(.pin-outline,.target) { stroke-width: 1.5px; }
+  #views.atom-compare .map-window .site.current .pin-outline { stroke-width: 4px; }
+  #views.atom-compare .atom-browser .row-scroll { max-height: clamp(220px,42vh,400px); }
+  #workspace #views .atom-browser .map-tools {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 5px;
+  }
+  #workspace #views .atom-browser .map-tools button { padding: 6px; font-size: 11px; white-space: nowrap; }
+  #views .atom-browser .row-count { font-size: 11px; margin: 0; }
+  #workspace #views .atom-browser .charge-sum { grid-column: 1/2; min-width: 0; margin: 0; font-size: 13px; }
+  #views .atom-browser .zoom-tools { grid-column: 2/4; margin-left: auto; flex-wrap: nowrap; }
+  #views .atom-browser th button { padding: 7px 3px; font-size: 11px; gap: 2px; }
+  #views .atom-browser td:not(:first-child) { padding: 6px 3px; font-size: 12px; }
+  #views .atom-browser .row-pick { padding: 7px 4px; font-size: 12px; gap: 4px; }
+  #views .atom-browser td:nth-child(3) { white-space: normal; max-width: 82px; }
+}
