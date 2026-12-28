@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="e4f358edb943">
+<html lang="en" data-build="a0c7cd1d52f1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,8 +9,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>CHELSEA · Surface Electrostatics Analyzer</title>
   <link rel="icon" href="chelsea.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=e4f358edb943">
-  <script src="app.js?v=e4f358edb943" defer></script>
+  <link rel="stylesheet" href="style.css?v=a0c7cd1d52f1">
+  <script src="app.js?v=a0c7cd1d52f1" defer></script>
 </head>
 <body>
 <div class="gradio-container">
@@ -134,16 +134,17 @@
     </div>
   </div>
   <div class="gl-frame">
-    <canvas class="gl-model" tabindex="0" aria-label="3D molecular model. Drag or use arrow keys to rotate. Hover to inspect. Click or tap an atom to pin or remove its charge."></canvas>
+    <canvas class="gl-model" tabindex="0" aria-label="3D molecular model. Drag or use arrow keys to rotate. Hover over an atom or charge to highlight both. Click or tap either to pin or remove the charge."></canvas>
     <div class="gl-preview" aria-hidden="true"></div>
     <canvas class="gl-notes" aria-hidden="true"></canvas>
+    <canvas class="gl-link" aria-hidden="true" hidden></canvas>
     <span class="gl-highlight" aria-hidden="true" hidden></span>
     <span class="gl-highlight gl-charge-focus" aria-hidden="true" hidden></span>
     <span class="map-pop" hidden></span>
     <span class="gl-status">Enter a valid SMILES to see the molecule</span>
   </div>
   <div class="gl-footer">
-    <div class="gl-hint">Drag to rotate · Shift-drag to pan · Click an atom to pin or unpin its charge</div>
+    <div class="gl-hint">Drag to rotate · Shift-drag to pan · Hover over an atom or charge to see both · Click to pin or unpin</div>
     <div class="atom-info" aria-live="polite">
       <span>Atom type<strong></strong></span>
       <span>Atom number<strong></strong></span>
