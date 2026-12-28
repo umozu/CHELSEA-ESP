@@ -15,11 +15,19 @@ short_description: Explore CHELPG charges and electrostatic potential from SMILE
 
 **CHELPG-based Surface Electrostatics Analyzer**
 
+## [Open CHELSEA in your browser ↗](https://umozu.github.io/CHELSEA-ESP/)
+
+No installation or sign-in is required. The app opens with diazepam ready to explore. Paste a SMILES string and click **Predict charges & ESP**, or choose **Batch** to process a list.
+
+The first visit loads about 16 MB of software, model weights and reference data. Predictions run on your device. Your SMILES and batch files stay in the browser.
+
 By [Umut Ozuguzel](https://github.com/umozu) · [How to cite](#how-to-cite)
 
-Paste a SMILES string to predict atomic partial charges and explore the electrostatic potential (ESP) around a molecule. Pick atoms or functional groups to see where the charge sits and how much the selection contributes. The 2D drawing, 3D surface and atom table share one selection.
+Pick atoms or functional groups to explore the electrostatic potential (ESP) and sum the predicted CHELPG charges. The 2D drawing, 3D surface and atom table share one selection.
 
 ![CHELSEA displaying diazepam's electrostatic potential surface and a 3.02 D dipole arrow](docs/surface.png)
+
+Use a current browser with WebGL 2 for the 3D surface. The [browser version](https://github.com/umozu/CHELSEA-ESP/tree/main/web) uses the same trained weights as the Python app. Conformer generation can vary across platforms. Save the JSON to preserve the exact coordinates and charges used for a result.
 
 ## Run locally
 
@@ -136,4 +144,4 @@ GitHub’s **Cite this repository** action uses the paper as the preferred citat
 | DrugESP model and protocols | [Pinned upstream revision](https://github.com/staradutt/DrugESP-149k/tree/b73c53986bb93233c28db603ab814e4d5f0161ed) with its [MIT notice](LICENSE_DrugESP-149k.txt) |
 | DrugESP data used in the reference files | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with the modifications described in [third-party notices](THIRD_PARTY_NOTICES.md) |
 
-[Third-party notices](THIRD_PARTY_NOTICES.md) also credit the MOSES benchmark, PyTorch Geometric and the scientific computing libraries.
+[Third-party notices](THIRD_PARTY_NOTICES.md) also credit the MOSES benchmark, PyTorch Geometric and the scientific computing libraries. The [browser runtime licenses](https://umozu.github.io/CHELSEA-ESP/RUNTIME-LICENSES.txt) accompany the online version.
