@@ -110,52 +110,6 @@ function groupPanel(d) {
         <div class="group-grid">${cards}</div></details>`;
 }
 
-// Label placement mirrors charge_map.py. Reserve every atom and leader line
-// before committing the least flexible labels, expanding the drawing if needed.
-function placeLabels(xy,radii,bonds,width,height,relax) {
-    const options=xy.map(([x,y],i)=>{
-        const list=[];
-        for(const gap of [8,16,26,40,60]) {
-            for(let k=0;k<24;k++) {
-                const angle=Math.PI*k/12, dx=Math.cos(angle)*(26+radii[i]+gap), dy=Math.sin(angle)*(11+radii[i]+gap);
-                const a=x+dx,b=y+dy;
-                if(a<29 || b<14 || a>width-29 || b>height-14) continue;
-                const dist=Math.hypot(dx,dy);
-                let closest=dist, cost=dist, valid=true;
-                for(let j=0;j<xy.length;j++) {
-                    const u=Math.abs(xy[j][0]-a),v=Math.abs(xy[j][1]-b);
-                    if(Math.max(u-26,0)**2+Math.max(v-11,0)**2<(radii[j]+7)**2) {valid=false;break;}
-                    closest=Math.min(closest,Math.sqrt(u*u+v*v));
-                }
-                if(!valid) continue;
-                for(const [j,l] of bonds) {
-                    const [x1,y1]=xy[j], [x2,y2]=xy[l], nx=y1-y2, ny=x2-x1;
-                    const side=(a-x1)*nx+(b-y1)*ny;
-                    const crosses=Math.abs(a-(x1+x2)/2)<=Math.abs(ny)/2+30 &&
-                        Math.abs(b-(y1+y2)/2)<=Math.abs(nx)/2+15 && Math.abs(side)<=30*Math.abs(nx)+15*Math.abs(ny);
-                    const cuts=i!==j && i!==l && side*((x-x1)*nx+(y-y1)*ny)<0 &&
-                        ((y1-y)*dx-(x1-x)*dy)*((y2-y)*dx-(x2-x)*dy)<0;
-                    if(!relax && (crosses||cuts)) {valid=false;break;}
-                    if(crosses) cost+=150;
-                    if(cuts) cost+=80;
-                }
-                if(valid) list.push({a,b,score:cost+2*(dist-closest)});
-            }
-        }
-        return list.sort((a,b)=>a.score-b.score);
-    });
-    const out=[];
-    for(let j=0;j<xy.length;++j) {
-        let i=-1;
-        for(let k=0;k<xy.length;k++) if(!out[k] && (i<0 || options[k].length<options[i].length)) i=k;
-        if(!options[i].length) return null;
-        const {a,b}=options[i][0];
-        out[i]=[a,b];
-        for(let k=0;k<xy.length;k++) if(!out[k]) options[k]=options[k].filter(p=>Math.abs(a-p.a)>=55||Math.abs(b-p.b)>=25);
-    }
-    return out;
-}
-
 function chargeDrawing(d) {
     const original=d.art.xy, radii=d.species.map(s=>s==='H'?12:16);
     const lo=[0,1].map(k=>Math.min(...original.map(p=>p[k])));
@@ -197,7 +151,7 @@ function chargeDrawing(d) {
     }
     // Only import paths emitted for bonds, never the user's SMILES or SVG markup.
     const paths=(d.art.drawing.match(/<path class='bond-[^>]+\/>/g)||[]).join('').replaceAll('#000000','#706e62');
-    return `<section class="charge-map" data-selection-key="${d.key}">
+    return `<section class="charge-map" data-selection-key="${d.key}" data-bonds="${JSON.stringify(d.bonds)}">
         <div class="map-tools">
           <button data-mode="charges" aria-pressed="false">Show all charges</button>
           <button data-mode="numbers">Atom numbers</button>

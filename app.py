@@ -771,7 +771,8 @@ with gr.Blocks(title=f"{NAME} · {FULL_NAME}", analytics_enabled=False, **_BLOCK
                             fixed_limit = gr.Slider(5, 80, value=40, step=1, label="Fixed range ± (kcal/mol)")
                 with gr.Tab("2D charges", id="depict"):
                     depict_out = gr.HTML(apply_default_css=False, elem_id="charge-map",
-                                         js_on_load=SELECTION_JS + Path(HERE, "charge_map.js").read_text(encoding="utf-8"))
+                                         js_on_load=SELECTION_JS + Path(HERE, "charge_layout.js").read_text(encoding="utf-8")
+                                         + "\n" + Path(HERE, "charge_map.js").read_text(encoding="utf-8"))
                 with gr.Tab("Atoms", id="atoms"):
                     gr.Markdown("**Charge reliability** &nbsp; Charges on exposed atoms are generally more reliable than those on buried atoms.")
                     # Keep the predict API's original DataFrame output. The visible table uses

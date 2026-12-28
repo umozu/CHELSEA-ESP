@@ -86,7 +86,9 @@ CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1
 | --- | --- |
 | ![The imine N5 and C6 with pinned charges](docs/charges.png) | ![The same two atom rows selected with the same CHELPG sum](docs/atoms.png) |
 
-Hover over an atom to read its element, zero-based index and charge. Switch between atom numbers and element symbols or show all charges. Use **See nearest training molecule** to compare the query with its closest training structure.
+**2D charges** opens with each predicted charge beside its atom. Choose **Atom numbers** to replace the element symbols with zero-based indices that match the **Atoms** table. **Atom types** restores the symbols. **Hide all charges** leaves the values available on hover or tap. Use **Show all charges** to fit the whole labeled drawing again.
+
+Hover over an atom to read its element, index and charge. Use **See nearest training molecule** to compare the query with its closest training structure.
 
 ## Batch predictions and exports
 

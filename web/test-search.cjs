@@ -102,6 +102,14 @@ async function main(){
         await button.click();
         await result('lorazepam');
         await shot('lookup');
+        await page.getByRole('tab',{name:'2D charges',exact:true}).click();
+        await l('.site .short-charge').waitFor();
+        const atoms=await page.locator('.site').count();
+        assert(atoms>0);
+        assert.equal(await page.locator('.site .symbol:visible').count(),atoms);
+        assert.equal(await page.locator('.site .short-charge:visible').count(),atoms);
+        assert.equal(await page.locator('.site.pinned').count(),0);
+        await page.getByRole('tab',{name:'3D surface',exact:true}).click();
         await l('.viewer3d [data-action=select]').click();
         assert.match(await l('.viewer3d .charge-sum').textContent(),/ e/);
         await page.getByRole('tab',{name:'Atoms',exact:true}).click();

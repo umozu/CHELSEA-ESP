@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 FILES = """
 README.md LICENSE LICENSE_DrugESP-149k.txt THIRD_PARTY_NOTICES.md CITATION.cff
 requirements.txt requirements-colab.txt app.py selftest.py deploy_to_hf.py
-atom_selection.js atom_table.css atom_table.html atom_table.js charge_map.js
+atom_selection.js atom_table.css atom_table.html atom_table.js charge_layout.js charge_map.js
 chelsea.css functional_groups.js name_search.js name_search.html viewer3d.css viewer3d.html viewer3d.js
 chelpg_esp/__init__.py chelpg_esp/charge_map.py chelpg_esp/domain.py chelpg_esp/esp.py
 chelpg_esp/exports.py chelpg_esp/functional_groups.py chelpg_esp/geometry.py

@@ -60,11 +60,56 @@ function inspectAtom(site) {
     }
 }
 
+// Keep the original landscape SVG for wider windows and cache a single
+// upright portrait arrangement per molecule. Swap geometry in place so all
+// existing selection handlers, focus and keyboard navigation still apply.
+const phoneMap = matchMedia('(max-width: 570px) and (orientation: portrait)');
+const layouts = new WeakMap();
+function fitOrientation(map) {
+    if (!map) return;
+    // Gradio can patch a new molecule into the same section. Never reuse the
+    // previous molecule's coordinates even when the atom count is identical.
+    const key = map.dataset.selectionKey;
+    if (layouts.get(map)?.key !== key) layouts.delete(map);
+    if (!phoneMap.matches && !layouts.has(map)) return;
+    const svg = map.querySelector('.map-window svg'), bonds = svg.firstElementChild;
+    const sites = [...svg.querySelectorAll('.site')], leaders = svg.querySelectorAll('.leaders line');
+    if (!layouts.has(map)) {
+        const point = g => {
+            const m = g.transform.baseVal.getItem(0).matrix;
+            return [m.e,m.f];
+        };
+        const xy = sites.map(s => point(s.firstElementChild));
+        const radii = sites.map(s => Number(s.querySelector('.disc').getAttribute('r')));
+        const wide = {xy, labels:sites.map(s=>point(s.querySelector('.value'))),
+            viewBox:svg.getAttribute('viewBox'), matrix:''};
+        layouts.set(map, {key, wide, tall:portraitLayout(xy,radii,JSON.parse(map.dataset.bonds)),
+            base:bonds.getAttribute('transform')});
+    }
+    const {wide,tall,base} = layouts.get(map);
+    const target = phoneMap.matches && tall ? tall : wide;
+    if (svg.getAttribute('viewBox') === target.viewBox) return;
+    clearAtom(map);
+    zoom(map,'fit');
+    svg.setAttribute('viewBox',target.viewBox);
+    bonds.setAttribute('transform',target.matrix+base);
+    sites.forEach((site,i)=>{
+        const [x,y] = target.xy[i], [u,v] = target.labels[i];
+        site.firstElementChild.setAttribute('transform','translate('+x+' '+y+')');
+        site.querySelector('.value').setAttribute('transform','translate('+u+' '+v+')');
+        const line = leaders[i];
+        line.setAttribute('x1',x); line.setAttribute('y1',y);
+        line.setAttribute('x2',u); line.setAttribute('y2',v);
+    });
+}
+phoneMap.addEventListener('change',()=>fitOrientation(element.querySelector('.charge-map')));
+
 // The map can mount after the first 3D pick. Reapply the current selection both
 // on mount and when Gradio replaces the SVG for a different prediction.
 function bindMap() {
     const map = element.querySelector('.charge-map');
     if (!map) return;
+    fitOrientation(map);
     const sites = map.querySelectorAll('.site, .leaders line');
     const charges = map.querySelector('[data-mode="charges"]');
     const numbers = map.querySelector('[data-mode="numbers"]');
@@ -80,15 +125,16 @@ function bindMap() {
         const numbered = picks.mode === 'numbers';
         map.classList.toggle('show-numbers', numbered);
         numbers.textContent = numbered ? 'Atom types' : 'Atom numbers';
-        charges.setAttribute('aria-pressed', String(picks.all));
-        charges.textContent = picks.all ? 'Hide all charges' : 'Show all charges';
+        charges.setAttribute('aria-pressed', String(picks.mapAll));
+        charges.textContent = picks.mapAll ? 'Hide all charges' : 'Show all charges';
+        if (picks.mapAll && (reason === 'charges' || reason === 'select')) zoom(map, 'fit');
         select.disabled = !picks.canSelectAll;
         clear.disabled = !picks.active;
         for (const node of sites) {
             const index = Number(node.dataset.atom);
             const pinned = picks.selected.has(index);
             node.classList.toggle('pinned', pinned);
-            node.classList.toggle('visible-charge', picks.visible(index));
+            node.classList.toggle('visible-charge', picks.visible(index, '2d'));
             if (node.classList.contains('site')) node.setAttribute('aria-pressed', String(pinned));
         }
     }, map.querySelector('.charge-sum'));
@@ -133,18 +179,21 @@ element.addEventListener('keydown', e => {
 function zoom(map, action) {
     const frame = map.querySelector('.map-window');
     const svg = frame.querySelector('svg');
+    // Fit the entire drawing, including the outer charge boxes. Force no
+    // minimum zoom when the map is narrow or mounted on a hidden tab.
+    if (action === 'fit') {
+        svg.style.removeProperty('width');
+        svg.style.removeProperty('max-height');
+        frame.scrollLeft = frame.scrollTop = 0;
+        return;
+    }
     const current = svg.getBoundingClientRect();
     const view = svg.viewBox.baseVal;
     const ratio = view.width / view.height;
     const width = Math.min(current.width, current.height * ratio);
     const fit = Math.min(frame.offsetWidth, parseFloat(getComputedStyle(frame).maxHeight) * ratio);
-    let target = Math.min(2400, width * (action === 'in' ? 1.25 : 0.8));
-    if (action === 'labels') target = Math.max(width, view.width * 0.94);
-    if (action === 'fit' || target <= fit + 1) {
-        svg.style.removeProperty('width');
-        svg.style.removeProperty('max-height');
-        return;
-    }
+    const target = Math.min(2400, width * (action === 'in' ? 1.25 : 0.8));
+    if (target <= fit + 1) return zoom(map, 'fit');
     const centerX = (frame.scrollLeft + frame.clientWidth / 2) / current.width;
     const centerY = (frame.scrollTop + frame.clientHeight / 2) / current.height;
     svg.style.width = target + 'px';
@@ -166,8 +215,5 @@ element.addEventListener('click', e => {
     if (mode === 'select') picks.selectAll();
     if (mode === 'clear') picks.clear();
     if (mode === 'numbers') picks.toggleNames();
-    if (mode === 'charges') {
-        picks.toggleAll();
-        if (picks.all) zoom(map, 'labels');
-    }
+    if (mode === 'charges') picks.toggleAll('2d');
 });

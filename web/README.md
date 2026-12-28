@@ -50,6 +50,8 @@ For browser checks, install Node.js 24 and Playwright Core in a test environment
 
 Run `node web/test-search.cjs ../chelsea-pages` for name search, stereochemistry, preview rotation, no matches, service interruptions, multiple records and cancellation. By default it intercepts PubChem requests with local fixtures. Set `CHELSEA_LIVE_NAMES=1` to look up four public examples. This check also works with `CHELSEA_URL` set to the local Gradio server.
 
+Run `node web/test-2d.cjs ../chelsea-pages` to check every predicted example at desktop and phone widths. The test compares the visible charges, atom symbols and indices with the Atoms table and checks for clipped or overlapping labels. It also exercises hiding, pinning, zooming, switching views and replacing a molecule. Set `CHELSEA_URL` to run it against GitHub Pages or the local Gradio app.
+
 The [gh-pages branch](https://github.com/umozu/CHELSEA-ESP/tree/gh-pages) contains only the packaged static files and their checksums. Source changes on main need a fresh build and a separate publication of the checked output. Keep runtime licenses and the model and dataset notices with the build.
 
 ## Distribution

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from html import escape
+import json
 import re
 
 import numpy as np
@@ -176,7 +177,7 @@ def charge_map(mol, charges, flagged=(), *, selection_key=""):
           </g>""")
     key = '<span class="flag-key">Unseen environment</span>' if flagged else ""
     return f"""
-    <section class="charge-map" data-selection-key="{escape(selection_key)}">
+    <section class="charge-map" data-selection-key="{escape(selection_key)}" data-bonds="{json.dumps(edges.tolist())}">
       <div class="map-tools">
         <button type="button" data-mode="charges" aria-pressed="false">Show all charges</button>
         <button type="button" data-mode="numbers">Atom numbers</button>
