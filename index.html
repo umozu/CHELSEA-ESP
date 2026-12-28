@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-build="c4c7242bf4a6">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#faf8ef">
+  <meta name="description" content="Predict CHELPG charges and explore electrostatic surfaces, dipoles and functional groups from SMILES. Runs in your browser.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>CHELSEA · Surface Electrostatics Analyzer</title>
+  <link rel="icon" href="chelsea.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=c4c7242bf4a6">
+  <script src="app.js?v=c4c7242bf4a6" defer></script>
+</head>
+<body>
+<div class="gradio-container">
+  <header class="mast">
+    <div class="wordmark">
+      <img src="chelsea.svg" alt="" width="46" height="46">
+      <div><h1>CHELSEA</h1><p>CHELPG-based Surface Electrostatics Analyzer</p></div>
+    </div>
+    <nav aria-label="Project">
+      <span class="device"><i></i> Runs in your browser</span>
+      <a href="#about" id="more">About &amp; citation</a>
+      <a href="https://github.com/umozu/CHELSEA-ESP" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <noscript>Enable JavaScript to run the chemistry engine in your browser.</noscript>
+  <main id="workspace">
+    <div id="sidebar">
+      <section id="inputs" aria-label="Molecule input">
+        <div id="input-tabs">
+          <div role="tablist" aria-label="Prediction mode">
+            <button role="tab" id="tab-single" aria-controls="single" aria-selected="true">Single molecule</button>
+            <button role="tab" id="tab-batch" aria-controls="batch" aria-selected="false" tabindex="-1">Batch</button>
+          </div>
+          <div id="single" role="tabpanel" aria-labelledby="tab-single">
+            <label for="examples">Example molecule</label>
+            <select id="examples"><option value="">Custom molecule</option></select>
+            <label for="smiles">SMILES</label>
+            <textarea id="smiles" rows="2" maxlength="512" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="Paste a single SMILES string">CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1</textarea>
+            <details class="fold">
+              <summary>Calculation settings</summary>
+              <div class="options">
+                <label for="nconf">Conformers</label><input id="nconf" type="number" min="1" max="50" step="1" value="1">
+                <label for="grid">Statistics mesh</label>
+                <select id="grid"><option value="0.35">Fast · 0.35 Å</option><option value="0.25" selected>Standard · 0.25 Å</option><option value="0.18">Fine · 0.18 Å</option></select>
+                <label for="radii">Surface radii</label>
+                <select id="radii"><option value="cosmo">COSMO</option><option value="bondi">Bondi</option></select>
+              </div>
+            </details>
+            <button id="predict" class="primary" disabled>Predict charges &amp; ESP</button>
+          </div>
+          <div id="batch" role="tabpanel" aria-labelledby="tab-batch" hidden>
+            <div class="row"><label for="list">SMILES list</label><button id="load-examples" class="link">Load examples</button></div>
+            <textarea id="list" rows="5" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="One SMILES per line, optionally followed by a name"></textarea>
+            <div class="row" id="upload">
+              <label for="file">Open CSV, TSV or TXT</label>
+              <input type="file" id="file" accept=".csv,.tsv,.smi,.txt">
+            </div>
+            <p class="hint">Up to 500 structures. Use a <code>smiles</code> column and an optional <code>name</code> or <code>id</code>. One conformer per molecule, COSMO radii.</p>
+            <div class="row run"><button id="run" class="primary" disabled>Run batch</button><button id="stop" hidden>Stop</button></div>
+            <div id="batch-results" hidden>
+              <p id="progress" role="status"></p>
+              <div id="batch-files">
+                <button id="batch-csv" disabled>Save CSV</button>
+                <button id="batch-sdf" disabled>Save SDF</button>
+              </div>
+              <div class="batch-head"><span>Molecule</span><span>μ (D)</span><span>Domain</span></div>
+              <div id="rows" class="molecules"></div>
+            </div>
+          </div>
+        </div>
+        <div id="message" role="status" aria-live="polite"></div>
+        <button id="retry" hidden>Reload CHELSEA</button>
+      </section>
+      <section id="result" aria-label="Prediction" hidden>
+        <div id="summary"></div>
+        <div id="groups"></div>
+      </section>
+    </div>
+    <section id="viewer" aria-label="Molecular views">
+      <div id="wait" role="status">
+        <div class="loader"></div>
+        <strong id="wait-title">Loading CHELSEA</strong>
+        <span id="wait-note">Preparing the chemistry engine and model in your browser</span>
+      </div>
+      <div id="views" hidden>
+        <div role="tablist" aria-label="Molecule views">
+          <button role="tab" id="tab-surface" aria-controls="surface" aria-selected="true">3D surface</button>
+          <button role="tab" id="tab-depict" aria-controls="depict" aria-selected="false" tabindex="-1">2D charges</button>
+          <button role="tab" id="tab-atoms" aria-controls="atoms" aria-selected="false" tabindex="-1">Atoms</button>
+          <button role="tab" id="tab-stats" aria-controls="stats" aria-selected="false" tabindex="-1">Statistics</button>
+          <button role="tab" id="tab-files" aria-controls="files" aria-selected="false" tabindex="-1">Downloads</button>
+        </div>
+        <div role="tabpanel" id="surface" aria-labelledby="tab-surface">
+          <div id="gl"><section class="viewer3d">
+  <div class="map-tools">
+    <button type="button" data-action="surface">Hide ESP surface</button>
+    <button type="button" data-action="labels">Show all charges</button>
+    <button type="button" data-action="numbers">Atom numbers</button>
+    <div class="selection-tools">
+      <button type="button" data-action="select" disabled>Select all</button>
+      <button type="button" data-action="clear" disabled>Clear all</button>
+    </div>
+    <output class="charge-sum" aria-label="Selected CHELPG charge sum" title="Sum of the selected atoms’ unrounded CHELPG charges"></output>
+    <div class="zoom-tools">
+      <button type="button" data-action="out" aria-label="Zoom out">−</button>
+      <button type="button" data-action="fit" title="Reset rotation and zoom">Fit</button>
+      <button type="button" data-action="in" aria-label="Zoom in">+</button>
+      <button type="button" data-action="save" aria-label="Save 3D view as PNG" title="Save view as PNG">PNG</button>
+    </div>
+  </div>
+  <div class="gl-frame">
+    <canvas class="gl-model" tabindex="0" aria-label="3D molecular model. Drag or use arrow keys to rotate. Hover to inspect. Click or tap an atom to pin or remove its charge."></canvas>
+    <div class="gl-preview" aria-hidden="true"></div>
+    <canvas class="gl-notes" aria-hidden="true"></canvas>
+    <span class="gl-highlight" aria-hidden="true" hidden></span>
+    <span class="map-pop" hidden></span>
+    <span class="gl-status">Enter a valid SMILES to see the molecule</span>
+  </div>
+  <div class="gl-footer">
+    <div class="gl-hint">Drag to rotate · Shift-drag to pan · Click an atom to pin or unpin its charge</div>
+    <div class="atom-info" aria-live="polite">
+      <span>Atom type<strong></strong></span>
+      <span>Atom number<strong></strong></span>
+      <span>CHELPG charge<strong></strong></span>
+    </div>
+  </div>
+</section></div>
+          <div id="tools">
+            <label><input id="dipole" type="checkbox"> Dipole arrow (− → +)</label>
+            <label><input id="molecule" type="checkbox" checked> Molecule</label>
+            <label><input id="charge-colors" type="checkbox"> Color by charge</label>
+            <label><input id="dark" type="checkbox"> Dark background</label>
+          </div>
+          <details class="fold" id="appearance">
+            <summary>Surface appearance</summary>
+            <div class="options">
+              <label for="opacity">Opacity <output id="opacity-label">65%</output></label>
+              <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.65">
+              <label for="auto">Automatic color scale</label><input id="auto" type="checkbox" checked>
+              <label for="limit">Range <output id="limit-label">±40 kcal/mol</output></label>
+              <input id="limit" type="range" min="5" max="80" step="1" value="40" disabled>
+            </div>
+          </details>
+        </div>
+        <div role="tabpanel" id="depict" aria-labelledby="tab-depict" hidden><div id="map"></div></div>
+        <div role="tabpanel" id="atoms" aria-labelledby="tab-atoms" hidden><div id="table"><section class="atom-browser">
+  <div class="map-tools">
+    <span class="row-count" role="status" aria-live="polite"></span>
+    <button type="button" data-action="filter" aria-pressed="false" disabled>Selected only</button>
+    <div class="selection-tools">
+      <button type="button" data-mode="select" disabled>Select all</button>
+      <button type="button" data-mode="clear" disabled>Clear all</button>
+    </div>
+    <output class="charge-sum" aria-label="Selected CHELPG charge sum" title="Sum of the selected atoms’ unrounded CHELPG charges"></output>
+    <div class="zoom-tools">
+      <button type="button" data-action="copy" disabled>Copy table</button>
+      <button type="button" data-action="expand" disabled>Fullscreen</button>
+    </div>
+  </div>
+  <div class="row-scroll" hidden>
+    <table aria-label="Atoms and CHELPG charges">
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row-hint">Enter a valid SMILES to see the atoms.</div>
+</section></div></div>
+        <div role="tabpanel" id="stats" aria-labelledby="tab-stats" hidden></div>
+        <div role="tabpanel" id="files" aria-labelledby="tab-files" hidden>
+          <h2>Save results</h2>
+          <p id="file-caption"></p>
+          <div class="file-list">
+            <button data-file="sdf"><strong>SDF</strong>Structure and atomic charges</button>
+            <button data-file="atoms"><strong>Atom CSV</strong>Charges and environment counts</button>
+            <button data-file="pqr"><strong>PQR</strong>Charges and atomic radii</button>
+            <button data-file="xyz"><strong>XYZ</strong>Coordinates and charges</button>
+            <button data-file="points"><strong>Surface CSV</strong>Surface points and ESP</button>
+            <button data-file="ply"><strong>PLY</strong>Colored ESP mesh</button>
+            <button data-file="json"><strong>JSON</strong>Prediction summary and citations</button>
+          </div>
+          <p class="hint">To save a picture, choose PNG from the 3D toolbar. Batch files are in the Batch panel.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <details id="about">
+    <summary>About CHELSEA &amp; how to cite</summary>
+    <div class="about-copy">
+      <div>
+        <h2>What CHELSEA predicts</h2>
+        <p>CHELSEA uses the DrugESP-149k SchNet model to estimate gas-phase B3LYP/6-31G* CHELPG charges. RDKit builds 3D conformers with ETKDGv3 (seed 42) and MMFF94. The surface shows the electrostatic potential from those point charges. Red indicates negative potential and blue indicates positive potential.</p>
+        <p>Use a single neutral, closed-shell molecule with no formally charged atoms, a mass of 250–350 Da, 13–26 heavy atoms and 15–61 atoms including hydrogen. Allowed elements are H, C, N, O, F, S and Cl. Include at least one heteroatom.</p>
+        <p><strong>Buried atoms require more caution.</strong> The electrostatic potential constrains surface-atom charges more tightly. Interior charges can be less reliable even when the surface looks accurate.</p>
+        <p>Geometry affects the results. Different platforms can find different conformers from the same SMILES. Save the SDF or JSON to retain the predicted geometry. <a href="https://github.com/umozu/CHELSEA-ESP/blob/main/docs/validation.md" target="_blank" rel="noopener">Validation and limitations ↗</a></p>
+      </div>
+      <div>
+        <h2>Cite the paper, software and dataset</h2>
+        <p>Taradutt Pattnaik, S. Pamir Alpay and Umut Ozuguzel (2026). <a href="https://doi.org/10.1038/s41597-026-08831-7" target="_blank" rel="noopener">A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules</a>. <em>Scientific Data</em>.</p>
+        <p>Umut Ozuguzel (2026). <a href="https://github.com/umozu/CHELSEA-ESP#how-to-cite" target="_blank" rel="noopener">CHELSEA, version 0.1.0</a>.</p>
+        <p>Taradutt Pattnaik, Pamir Alpay and Umut Ozuguzel (2026). <a href="https://doi.org/10.5281/zenodo.21709579" target="_blank" rel="noopener">DrugESP v2.0</a>, Zenodo. Data licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <h2>In your browser</h2>
+        <p>Your SMILES and batch files stay on this device. The page loads the model, training reference and software from GitHub Pages. Calculations run on your CPU. The 3D view uses WebGL 2.</p>
+        <p><a href="https://github.com/umozu/CHELSEA-ESP/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Attributions</a> · <a href="RUNTIME-LICENSES.txt" target="_blank" rel="noopener">Browser licenses</a></p>
+      </div>
+    </div>
+  </details>
+  <footer><span>Developed by <a href="https://github.com/umozu" target="_blank" rel="noopener">Umut Ozuguzel</a></span><span>CHELSEA 0.1.0 · DrugESP-149k</span></footer>
+</div>
+</body>
+</html>
