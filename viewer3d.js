@@ -97,6 +97,7 @@ const find = selector => element.querySelector(selector);
 const root = find('.viewer3d'), frame = find('.gl-frame');
 const previewLayer = find('.gl-preview');
 const canvas = find('.gl-model'), overlay = find('.gl-notes'), ctx = overlay.getContext('2d');
+const linkLayer = find('.gl-link'), highlight = find('.gl-highlight'), chargeFocus = find('.gl-charge-focus');
 const status = find('.gl-status'), tip = find('.map-pop');
 const fields = root.querySelectorAll('.atom-info strong');
 const action = key => find('[data-action="' + key + '"]');
@@ -137,7 +138,7 @@ const screen = p => [cx+p[0]*scale, cy-p[1]*scale];
 let model, basis, points, arrow, uniforms, width, height, cx, cy, scale, ratio;
 let surface=true, zoom=1, drag=null, request=0, panX=0, panY=0;
 const selected=picks.selected;
-const labelHits=[], offsets=new Map();
+const labelHits=[], chargeLinks=new Map(), occupied=[], offsets=new Map();
 let error = '';
 function initGL() {
     if (!gl) throw Error('Enable WebGL 2 in your browser to use the 3D viewer.');
@@ -198,9 +199,9 @@ function renderModel() {
 }
 
 // Overlay is drawn at the same resolution as the model and included in PNGs.
-function line(a,b,color,w=1) {
-    ctx.strokeStyle=color; ctx.lineWidth=w; ctx.beginPath();
-    ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+function line(a,b,color,w=1,pen=ctx) {
+    pen.strokeStyle=color; pen.lineWidth=w; pen.beginPath();
+    pen.moveTo(...a); pen.lineTo(...b); pen.stroke();
 }
 function chip(x,y,text,ink,bg,w,picked=false) {
     ctx.fillStyle=bg; ctx.beginPath(); ctx.roundRect(x-w/2,y-10,w,20,6); ctx.fill();
@@ -223,8 +224,9 @@ function notes() {
     const bg=model.dark?'#222932ed':'#fffef9f5';
     const reserve=surface ? 56 : 0;
     const centers=points.map(screen);
-    const occupied=[], tags=[], leaders=[], onBall=[], displaced=new Set();
-    labelHits.length=0;
+    const tags=[], leaders=[], onBall=[], displaced=new Set();
+    labelHits.length=occupied.length=0;
+    chargeLinks.clear();
     // Keep the dipole arrowhead clear of all labels at any camera angle.
     if(arrow) occupied.push([...screen(rotate(arrow[1])),32]);
     // Project the anchors with the molecule, then draw upright in screen space.
@@ -292,6 +294,7 @@ function notes() {
         if(index!==null) {
             labelHits.push([...pair,w,index]);
             offsets.set(index,[pair[0]-px,pair[1]-py]);
+            if(picks.visible(index)) chargeLinks.set(index,{pos,pair,w,text});
         }
         const start=index!==null && !displaced.has(index) && Math.hypot(pair[0]-px,pair[1]-py)>r
             ? plus(pos,unit(plus(pair,pos,-1)),Math.max(0,r-1)) : pos;
@@ -369,9 +372,52 @@ function notes() {
 }
 function clearHover() {
     root.classList.remove('inspecting');
-    highlight.hidden=chargeFocus.hidden=true;
+    highlight.hidden=chargeFocus.hidden=linkLayer.hidden=true;
+    chargeFocus.textContent='';
     tip.hidden=true; tip.textContent='';
     for(const field of fields) if(field.textContent) field.textContent='';
+}
+// Reuse the geometry and displayed text of the last completed frame. Hover
+// never repacks labels, rerenders WebGL or changes the two exported canvases.
+function highlightPair(atom,px,py,r) {
+    highlight.style.left=px+'px'; highlight.style.top=py+'px';
+    highlight.style.width=highlight.style.height=(r*2+6)+'px';
+    highlight.classList.toggle('pinned',selected.has(atom));
+    highlight.hidden=false;
+    // A crowded charge can include the displaced element symbol or number.
+    // A plain on-ball label is not a charge, even when its atom is pinned.
+    const tag=chargeLinks.get(atom);
+    chargeFocus.hidden=linkLayer.hidden=!tag;
+    if(!tag) return;
+    const {pair:[x,y],w,text}=tag;
+    chargeFocus.style.left=x+'px'; chargeFocus.style.top=y+'px';
+    chargeFocus.style.width=(w+4)+'px';
+    chargeFocus.textContent=text;
+    if(linkLayer.width!==overlay.width) linkLayer.width=overlay.width;
+    if(linkLayer.height!==overlay.height) linkLayer.height=overlay.height;
+    const pen=linkLayer.getContext('2d');
+    pen.setTransform(ratio,0,0,ratio,0,0);
+    pen.clearRect(0,0,width,height);
+    pen.lineCap='round';
+    const start=plus([px,py],unit([x-px,y-py]),r+2);
+    line(start,[x,y],'#a9f0d9',5.5,pen);
+    line(start,[x,y],'#087360',3.5,pen);
+    // On phones a long connector may pass behind other values or symbols.
+    for(const [u,v,b] of occupied) {
+        if(crossesLabel(...start,x,y,u,v,b+6)) pen.clearRect(u-b/2,v-10,b,20);
+    }
+}
+// Keep the pair lit while tracing the connector. Drawn atoms and labels
+// always win over a crossing line, including in a dense projection.
+function connectorAt(x,y) {
+    let nearest=-1, distance=2.5;
+    for(const [i,{pos:[u,v],pair:[a,b]}] of chargeLinks) {
+        const dx=a-u, dy=b-v, t=((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy);
+        if(t<0 || t>1) continue;
+        const d=Math.hypot(x-u-t*dx,y-v-t*dy);
+        if(d<distance) { nearest=i; distance=d; }
+    }
+    return nearest;
 }
 function popup(x,y,text) {
     tip.textContent=text; tip.hidden=false;
@@ -407,6 +453,7 @@ function inspect(e,pick=false) {
     // An offset label can be used to pick an atom hidden behind another one.
     const label=labelHits.find(([px,py,w])=>Math.abs(px-x)<=w/2 && Math.abs(py-y)<=10);
     if(label) atom=label[3];
+    else if(atom<0) atom=connectorAt(x,y);
     if(atom>=0) {
         if(pick && !model.preview && !picks.toggle(atom)) return;
         const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
@@ -414,19 +461,7 @@ function inspect(e,pick=false) {
             fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
             root.classList.add('inspecting');
             const r=a.ball*scale;
-            highlight.style.left=px+'px'; highlight.style.top=py+'px';
-            highlight.style.width=highlight.style.height=(r*2+6)+'px';
-            highlight.hidden=selected.has(atom);
-            // Link a hovered ball to its offset charge even in a dense
-            // projection. This temporary outline stays out of PNG exports.
-            // The callout follows the on-ball symbol in the hit list.
-            const tag=picks.visible(atom) && labelHits.findLast(([,,,i])=>i===atom);
-            chargeFocus.hidden=!tag;
-            if(tag) {
-                chargeFocus.style.left=tag[0]+'px';
-                chargeFocus.style.top=tag[1]+'px';
-                chargeFocus.style.width=(tag[2]+4)+'px';
-            }
+            highlightPair(atom,px,py,r);
             tip.hidden=true;
             if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
         }
@@ -639,7 +674,6 @@ canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault(); error='Restoring 3D view…'; clearHover(); toolbar();
 });
 canvas.addEventListener('webglcontextrestored',()=>{ setup(); update(); });
-const highlight=find('.gl-highlight'), chargeFocus=find('.gl-charge-focus');
 setup();
 watch('value',update);
 new ResizeObserver(redraw).observe(frame);

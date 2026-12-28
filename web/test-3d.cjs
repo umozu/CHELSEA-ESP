@@ -32,6 +32,30 @@ function inspectLabels(numbers) {
     const errors=[], names=new Set(), charges=new Set(), boxes=[];
     const check=(yes,msg)=>{if(!yes) errors.push(msg);};
     const decimal=text=>Number(text.replace('−','-'));
+    const ring=document.querySelector('.viewer3d .gl-highlight:not(.gl-charge-focus)');
+    const focus=document.querySelector('.gl-charge-focus'), link=document.querySelector('.gl-link');
+    const tip=document.querySelector('.viewer3d .map-pop');
+    const selection=()=>[...document.querySelectorAll('tr.pinned,.charge-sum')].map(el=>el.dataset.atom??el.textContent).join('|');
+    const before=selection(), tags=new Map();
+    // Read the projected ball centers from WebGL independently of the hit list.
+    const gl=canvas.getContext('webgl2'), program=gl.getParameter(gl.CURRENT_PROGRAM);
+    const uniform=name=>gl.getUniform(program,gl.getUniformLocation(program,name));
+    const [ox,oy]=uniform('origin'), scale=uniform('scale'), ratio=overlay.getContext('2d').getTransform().a;
+    const centers=Array.from(rows,(_,i)=>{
+        const [x,y]=uniform('spheres['+i+']');
+        return [(ox+x*scale)/ratio,(canvas.height-oy-y*scale)/ratio];
+    });
+    const move=(x,y)=>canvas.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerType:'mouse',
+        clientX:frame.left+x,clientY:frame.top+y}));
+    const at=(el,x,y)=>!el.hidden && Math.abs(parseFloat(el.style.left)-x)<1 && Math.abs(parseFloat(el.style.top)-y)<1;
+    function checkPair(id,tag) {
+        check(at(ring,...centers[id]),'ring off atom '+id);
+        check(ring.classList.contains('pinned')===document.querySelector('tr[data-atom="'+id+'"]').classList.contains('pinned'),
+            'incorrect gold pin '+id);
+        check(at(focus,tag.x,tag.y) && focus.textContent===tag.text && !link.hidden && tip.hidden,'unlinked pair '+id);
+        check(getComputedStyle(ring).borderColor==='rgb(8, 103, 86)' &&
+            getComputedStyle(focus).backgroundColor==='rgb(195, 244, 228)','hover styling '+id);
+    }
     for(const {text,x,y,w,box} of labels) {
         if(text.startsWith('μ')) continue;
         const [left,top,width,height]=box || [x-w/2,y-8,w,16];
@@ -42,8 +66,7 @@ function inspectLabels(numbers) {
         }
         boxes.push([left,top,width,height,text]);
         // Test the displayed labels as pick targets, even for atoms behind others.
-        canvas.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerType:'mouse',
-            clientX:frame.left+x,clientY:frame.top+y}));
+        move(x,y);
         const id=info[1].textContent;
         const row=document.querySelector('tr[data-atom="'+id+'"]');
         if(!row) {errors.push('no hit '+text);continue;}
@@ -57,14 +80,27 @@ function inspectLabels(numbers) {
         if(value) {
             check(Math.abs(decimal(value)-decimal(q))<.00061,'value '+text+' expected '+q);
             check(info[0].textContent.includes(symbol) && info[2].textContent===q+' e','hover '+symbol+id);
-            const focus=document.querySelector('.gl-charge-focus');
-            check(!focus.hidden && Math.abs(parseFloat(focus.style.left)-x)<1 &&
-                Math.abs(parseFloat(focus.style.top)-y)<1,'unlinked hover '+id);
+            tags.set(id,{x,y,text});
+            checkPair(id,tags.get(id));
             charges.add(id);
         }
     }
+    // Check the other direction, including bare atoms in No label mode.
+    // Some centers are hidden behind another atom or bond in a 3D projection.
+    let hit=0;
+    for(const [i,[x,y]] of centers.entries()) {
+        move(x,y);
+        const id=info[1].textContent;
+        if(id!==String(i)) continue;
+        hit++;
+        if(tags.has(id)) checkPair(id,tags.get(id));
+        else check(at(ring,x,y) && focus.hidden && link.hidden && !tip.hidden &&
+            tip.textContent===info[2].textContent,'hidden charge hover '+id);
+    }
+    check(hit>rows.length/3,'too few projected atoms responded');
+    check(before===selection(),'hover changed selections or charge sums');
     canvas.dispatchEvent(new PointerEvent('pointerleave',{isPrimary:true,pointerType:'mouse'}));
-    check(document.querySelector('.gl-charge-focus').hidden,'lingering hover');
+    check(focus.hidden && ring.hidden && link.hidden && tip.hidden && !info[1].textContent,'lingering hover');
     return {count:rows.length,names:names.size,charges:charges.size,errors,labels:labels.length};
 }
 
@@ -86,6 +122,38 @@ async function run() {
         const press=key=>btn(key).click();
         const shot=name=>l('.gl-frame').screenshot({path:path.join(out,name+'.png')});
         const canvas=l('.gl-model');
+        // Use real mouse movement on both targets. A trip to empty space
+        // between them ensures each target activates the highlight by itself.
+        const hoverPair=async (position,name)=>{
+            await canvas.hover({position});
+            const ring=l('.gl-highlight:not(.gl-charge-focus)'), focus=l('.gl-charge-focus');
+            const read=()=>l('.viewer3d .atom-info').innerText();
+            const fields=await read(), text=await focus.textContent();
+            assert.match(text,/[−+]\d\.\d{3}/);
+            assert(await ring.isVisible() && await focus.isVisible());
+            const center=await ring.evaluate(el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top)}));
+            const fromCharge=await shot(name+'-charge');
+            // The middle of the first example's connector is clear of other
+            // atoms. The highlight should stay lit when tracing that line.
+            if(name==='hover') {
+                const middle={x:(center.x+position.x)/2,y:(center.y+position.y)/2};
+                await canvas.hover({position:middle});
+                assert.equal(await focus.textContent(),text);
+                const color=await l('.gl-link').evaluate((c,{x,y})=>{
+                    const pen=c.getContext('2d'), ratio=pen.getTransform().a;
+                    return [...pen.getImageData(x*ratio,y*ratio,1,1).data];
+                },middle);
+                assert.deepEqual(color,[8,115,96,255]);
+            }
+            await canvas.hover({position:{x:8,y:8}});
+            assert(await ring.isHidden() && await focus.isHidden());
+            await canvas.hover({position:center});
+            assert.equal(await read(),fields);
+            assert.equal(await focus.textContent(),text);
+            assert(await ring.isVisible() && await focus.isVisible());
+            const fromAtom=await shot(name+'-atom');
+            assert(fromAtom.equals(fromCharge),'Different highlights from the two ends of '+name);
+        };
         const settle=()=>page.evaluate(()=>new Promise(resolve=>{
             // ResizeObserver can schedule a second paint when a dense view grows.
             let n=4;
@@ -156,12 +224,21 @@ async function run() {
             const tag=c.getContext('2d').labels.find(t=>/[−+]\d\.\d{3}/.test(t.text));
             return {x:tag.x,y:tag.y};
         });
+        await hoverPair(first,'hover');
+        await sums('');
         await canvas.click({position:first});
         await settle();
         const id=await l('tr.pinned').getAttribute('data-atom');
         const q=await l('tr.pinned td:nth-child(4)').textContent();
         await sums(q+' e');
         await press('surface');
+        await settle();
+        const pinned=await l('.gl-notes').evaluate(c=>{
+            const tag=c.getContext('2d').labels.find(t=>t.text.endsWith(' e'));
+            return {x:tag.x,y:tag.y};
+        });
+        await hoverPair(pinned,'hover-pinned-surface');
+        assert(await l('.gl-highlight.pinned').isVisible());
         await sums(q+' e');
         assert.equal(await btn('labels').innerText(),'Show all charges');
         await tab('2D charges');

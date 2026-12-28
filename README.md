@@ -77,7 +77,7 @@ The first example is ready to predict. You can also paste this SMILES and click 
 CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1
 ```
 
-1. In **3D surface**, drag to rotate, scroll to zoom and double-click to reset. Red indicates negative ESP and blue indicates positive ESP. Click **Hide ESP surface** to see CHELPG charges beside the element symbols. Hover over a value to find its atom. **Show ESP surface** removes the automatic labels and keeps your pinned charges.
+1. In **3D surface**, drag to rotate, scroll to zoom and double-click to reset. Red indicates negative ESP and blue indicates positive ESP. Click **Hide ESP surface** to see CHELPG charges beside the element symbols. **Show ESP surface** removes the automatic labels and keeps your pinned charges.
 2. In **Functional groups**, hover over **Imine** to preview the matching atoms in teal. Click the card to pin them in gold. In the example shown below, N5 and C6 sum to **−0.1892 e**.
 3. Switch to **2D charges** or **Atoms**. Select another atom to add its charge or click it again to remove it. The sum uses unrounded charges and counts overlapping groups once.
 4. Use **Select all** to check the molecular total, then exclude individual atoms. **Clear all** clears the selection in all three views.
@@ -86,7 +86,7 @@ CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1
 | --- | --- |
 | ![The imine N5 and C6 with pinned charges](docs/charges.png) | ![The same two atom rows selected with the same CHELPG sum](docs/atoms.png) |
 
-**2D charges** opens with each predicted charge beside its atom. Hover over a value or its atom to highlight both in teal and trace the line between them. Gold marks your selections. Hovering leaves the selection and its sum unchanged.
+**2D charges** opens with each predicted charge beside its atom. In both **2D** and **3D**, hover over an atom or its charge to highlight the pair and the line between them in teal. Gold marks your selections. Hovering leaves the selection and its sum unchanged. The 3D PNG includes your pins and omits the temporary hover highlight.
 
 In **2D charges** and **3D surface**, open the **Atom labels** menu to choose **Atom numbers** (zero-based indices from the **Atoms** table), **Atom type** (element symbols) or **No label** (plain atoms). Your choice applies to both views and stays in effect for new molecules until you click **Clear all**. Charges have their own control. **Hide all charges** leaves the values available on hover or tap.
 
