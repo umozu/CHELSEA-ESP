@@ -15,7 +15,7 @@ short_description: Explore CHELPG charges and electrostatic potential from SMILE
 
 **CHELPG-based Surface Electrostatics Analyzer**
 
-By [Umut Ozuguzel](https://github.com/umozu)
+By [Umut Ozuguzel](https://github.com/umozu) · [How to cite](#how-to-cite)
 
 Paste a SMILES string to predict atomic partial charges and explore the electrostatic potential (ESP) around a molecule. Pick atoms or functional groups to see where the charge sits and how much the selection contributes. The 2D drawing, 3D surface and atom table share one selection.
 
@@ -101,11 +101,34 @@ See [methods, validation and limitations](docs/validation.md) for the testing co
 - **Colab** — Open [the notebook](notebooks/CHELSEA_ESP_Colab.ipynb) in Google Colab and upload the ZIP. Sharing is opt-in. Use the local app for confidential structures.
 - **Hugging Face Spaces** — Run `python deploy_to_hf.py --dry-run` for a local file check. To intentionally create or update a Space, supply a write token through `HF_TOKEN` and run `python deploy_to_hf.py --repo OWNER/CHELSEA-ESP --private`. Replace `OWNER` with your account or organization. Verify the visibility of any existing Space before deploying.
 
-## Citation and licenses
+## How to cite
 
-Umut Ozuguzel (2026). [*CHELSEA: CHELPG-based Surface Electrostatics Analyzer*](https://github.com/umozu/CHELSEA-ESP), version 0.1.0. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff).
+When publishing results from CHELSEA, please cite the **main DrugESP paper**, the software and the dataset.
 
-For results using the model and reference data, also cite Taradutt Pattnaik, Pamir Alpay and Umut Ozuguzel (2026), [*DrugESP: A Quantum Chemical Dataset of Electrostatic and Electronic Properties of Drug-like Molecules*, v2.0](https://doi.org/10.5281/zenodo.21709579).
+1. **Main paper** — Taradutt Pattnaik, S. Pamir Alpay and Umut Ozuguzel (2026). A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules. *Scientific Data*. [doi:10.1038/s41597-026-08831-7](https://doi.org/10.1038/s41597-026-08831-7)
+2. **Software** — Umut Ozuguzel (2026). [*CHELSEA: CHELPG-based Surface Electrostatics Analyzer*](https://github.com/umozu/CHELSEA-ESP), version 0.1.0.
+3. **Dataset** — Taradutt Pattnaik, Pamir Alpay and Umut Ozuguzel (2026). *DrugESP: A Quantum Chemical Dataset of Electrostatic and Electronic Properties of Drug-like Molecules*, v2.0. Zenodo. [doi:10.5281/zenodo.21709579](https://doi.org/10.5281/zenodo.21709579)
+
+GitHub’s **Cite this repository** action uses the paper as the preferred citation in [CITATION.cff](CITATION.cff).
+
+<details>
+<summary>BibTeX for the main paper</summary>
+
+```bibtex
+@article{Pattnaik2026DrugESP,
+  author  = {Pattnaik, Taradutt and Alpay, S. Pamir and Ozuguzel, Umut},
+  title   = {A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules},
+  journal = {Scientific Data},
+  year    = {2026},
+  month   = dec,
+  doi     = {10.1038/s41597-026-08831-7},
+  url     = {https://doi.org/10.1038/s41597-026-08831-7}
+}
+```
+
+</details>
+
+## Licenses
 
 | Material | License and attribution |
 | --- | --- |

@@ -34,7 +34,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from chelpg_esp import (  # noqa: E402
-    DATASET_DOI, FULL_NAME, MODEL_REVISION, MODEL_URL, NAME, __version__, exports, viz,
+    DATASET_DOI, FULL_NAME, MODEL_REVISION, MODEL_URL, NAME, PAPER_DOI, __version__, exports, viz,
 )
 from chelpg_esp.charge_map import charge_map  # noqa: E402
 from chelpg_esp.esp import AU_TO_KCAL, BOHR, RADII_SETS  # noqa: E402
@@ -94,6 +94,7 @@ PROVENANCE = {
     "software_author": SOFTWARE_AUTHOR,
     "model_revision": MODEL_REVISION,
     "model_url": MODEL_URL,
+    "paper_doi": PAPER_DOI,
     "dataset_doi": DATASET_DOI,
 }
 SELECTION_JS = Path(HERE, "atom_selection.js").read_text(encoding="utf-8") + "\n"
@@ -515,6 +516,13 @@ in domain {fm['in-domain']['mean']:.4f} e (n = {fm['in-domain']['count']}), bord
 These are gas-phase B3LYP/6-31G* CHELPG charges for MMFF94 conformers. Point charges cannot represent σ-holes or lone-pair
 anisotropy: even the DFT CHELPG charges give an MAE of {q['all_500']['MAE_chelpg_vs_qm']:.1f} kcal/mol against the QM ESP.
 Charged species, salts and elements outside H/C/N/O/F/S/Cl are not supported.
+
+### How to cite CHELSEA
+When publishing results, please cite the **main DrugESP paper**, CHELSEA and the dataset.
+
+Taradutt Pattnaik, S. Pamir Alpay and Umut Ozuguzel (2026).
+[A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules](https://doi.org/{PAPER_DOI}).
+*Scientific Data*. [All citations and BibTeX](https://github.com/umozu/CHELSEA-ESP#how-to-cite)
 
 ### Software and data credits
 **{SOFTWARE}** · {FULL_NAME}. Developed by [{SOFTWARE_AUTHOR}](https://github.com/umozu).

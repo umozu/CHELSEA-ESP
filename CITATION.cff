@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please cite CHELSEA and the DrugESP dataset when using the model or its reference data."
+message: "When publishing results from CHELSEA, please cite the main DrugESP paper below, the CHELSEA software and the DrugESP v2.0 dataset."
 title: "CHELSEA: CHELPG-based Surface Electrostatics Analyzer"
 type: software
 authors:
@@ -19,6 +19,22 @@ keywords:
   - molecular visualization
   - SchNet
   - DrugESP
+preferred-citation:
+  type: article
+  title: "A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules"
+  authors:
+    - family-names: Pattnaik
+      given-names: Taradutt
+    - family-names: Alpay
+      given-names: S. Pamir
+    - family-names: Ozuguzel
+      given-names: Umut
+  journal: "Scientific Data"
+  year: 2026
+  month: 12
+  date-published: "2026-12-16"
+  doi: "10.1038/s41597-026-08831-7"
+  url: "https://doi.org/10.1038/s41597-026-08831-7"
 references:
   - type: data
     title: "DrugESP: A Quantum Chemical Dataset of Electrostatic and Electronic Properties of Drug-like Molecules"

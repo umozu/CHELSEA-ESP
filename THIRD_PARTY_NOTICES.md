@@ -4,6 +4,14 @@ CHELPG-based Surface Electrostatics Analyzer
 
 The [MIT license](LICENSE) covers the original CHELSEA code, including its Python, JavaScript, CSS, HTML, tests and notebook. The notices below identify the separate terms and provenance of the included model, reference data and upstream software.
 
+## DrugESP paper
+
+Please cite the primary publication when reporting results from CHELSEA.
+
+Taradutt Pattnaik, S. Pamir Alpay and Umut Ozuguzel (2026).
+[A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules](https://doi.org/10.1038/s41597-026-08831-7).
+*Scientific Data*, published December 16, 2026. See the [citation guide](README.md#how-to-cite) for BibTeX and the separate software and dataset records.
+
 ## DrugESP reference data
 
 Taradutt Pattnaik, Pamir Alpay and Umut Ozuguzel (2026).

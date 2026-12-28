@@ -9,3 +9,4 @@ MODEL_URL = (
     f"{MODEL_REVISION}/SchNetHPC/schnet_chelpg_best.pt"
 )
 DATASET_DOI = "10.5281/zenodo.21709579"
+PAPER_DOI = "10.1038/s41597-026-08831-7"

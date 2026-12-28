@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md) · [Machine-readable results](../assets/validation_summary.json) · [Asset hashes](../assets/SHA256SUMS)
 
+For the underlying quantum chemical data and computational workflow, see Pattnaik, Alpay and Ozuguzel, [*A quantum chemical dataset of electrostatic and electronic properties of drug-like molecules*](https://doi.org/10.1038/s41597-026-08831-7), *Scientific Data* (2026). Please [cite the paper, software and dataset](../README.md#how-to-cite) when reporting results.
+
 ## From SMILES to a surface
 
 1. RDKit checks the SMILES and compares a Morgan radius-2 fingerprint with the training structures. It also counts local atom environments. The **In domain**, **Borderline** and **Out of domain** labels summarize similarity to the reference set. These labels cannot guarantee the accuracy of a new prediction.

@@ -16,7 +16,7 @@ import numpy as np
 from rdkit import Chem
 
 import app
-from chelpg_esp import DATASET_DOI, FULL_NAME, MODEL_REVISION, NAME, __version__
+from chelpg_esp import DATASET_DOI, FULL_NAME, MODEL_REVISION, NAME, PAPER_DOI, __version__
 from deploy_to_hf import FILES
 
 ROOT = Path(app.HERE)
@@ -42,17 +42,32 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f"Developed by [{app.SOFTWARE_AUTHOR}]", app.about_markdown())
         self.assertIn(app.SOFTWARE_AUTHOR, (ROOT / "LICENSE").read_text(encoding="utf-8"))
         self.assertIn(DATASET_DOI, app.about_markdown())
+        self.assertIn(f"https://doi.org/{PAPER_DOI}", app.about_markdown())
         self.assertIn(MODEL_REVISION, app.about_markdown())
         self.assertIn("https://creativecommons.org/licenses/by/4.0/", app.about_markdown())
         for name in ("README.md", "THIRD_PARTY_NOTICES.md", "CITATION.cff"):
             text = (ROOT / name).read_text(encoding="utf-8")
-            for marker in (NAME, MODEL_REVISION, DATASET_DOI):
+            for marker in (NAME, MODEL_REVISION, DATASET_DOI, PAPER_DOI):
                 self.assertIn(marker, text, name)
         self.assertEqual(len(FILES), len(set(FILES)))
         for name in FILES:
             self.assertTrue((ROOT / name).is_file(), name)
         for name in ("LICENSE", "LICENSE_DrugESP-149k.txt", "THIRD_PARTY_NOTICES.md"):
             self.assertIn(name, FILES)
+
+    def test_preferred_citation(self):
+        import yaml
+        item = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
+        paper = item["preferred-citation"]
+        self.assertEqual((paper["type"], paper["journal"], paper["doi"]),
+                         ("article", "Scientific Data", "10.1038/s41597-026-08831-7"))
+        self.assertEqual(paper["doi"], PAPER_DOI)
+        self.assertEqual([a["family-names"] for a in paper["authors"]], ["Pattnaik", "Alpay", "Ozuguzel"])
+        self.assertIn(DATASET_DOI, [r.get("doi") for r in item["references"]])
+        for path in ("README.md", "THIRD_PARTY_NOTICES.md", "notebooks/CHELSEA_ESP_Colab.ipynb", "docs/validation.md"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn(paper["title"], text, path)
+            self.assertIn(f"https://doi.org/{PAPER_DOI}", text, path)
 
     def test_single_molecule_exports(self):
         prediction = app.PRED.run(DIAZEPAM)
@@ -67,6 +82,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(result["software_author"], app.SOFTWARE_AUTHOR)
             self.assertEqual(result["model_revision"], MODEL_REVISION)
             self.assertEqual(result["dataset_doi"], DATASET_DOI)
+            self.assertEqual(result["paper_doi"], PAPER_DOI)
             self.assertAlmostEqual(sum(result["chelpg_charges_e"]), 0, places=4)
             sdf = next(p for p in paths if p.suffix == ".sdf")
             with Chem.SDMolSupplier(str(sdf), removeHs=False) as supplier:
@@ -74,6 +90,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(mol.GetProp("software"), result["software"])
             self.assertEqual(mol.GetProp("software_author"), app.SOFTWARE_AUTHOR)
             self.assertEqual(mol.GetProp("model_revision"), MODEL_REVISION)
+            self.assertEqual(mol.GetProp("paper_doi"), PAPER_DOI)
             q = [atom.GetDoubleProp("CHELPG_charge") for atom in mol.GetAtoms()]
             np.testing.assert_allclose(q, result["chelpg_charges_e"], atol=1e-7)
 
@@ -92,6 +109,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0].GetProp("software_author"), app.SOFTWARE_AUTHOR)
             self.assertEqual(entries[0].GetProp("dataset_doi"), DATASET_DOI)
+            self.assertEqual(entries[0].GetProp("paper_doi"), PAPER_DOI)
             self.assertEqual(entries[0].GetProp("model_revision"), MODEL_REVISION)
             self.assertEqual(entries[0].GetNumAtoms(), len(rows[0]["charges"]))
             self.assertNotIn("charges", rows[1])
