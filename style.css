@@ -194,20 +194,23 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
 .map-pop[hidden], .charge-map:has(.site.current.visible-charge) .map-pop { display: none; }
 .map-window { overflow: auto; max-height: clamp(340px, 100vh - 370px, 570px); margin: 10px 0; }
 .map-window svg { display: block; width: 100%; max-width: none; max-height: inherit; margin: auto; height: auto; user-select: none; }
+@media (max-width: 570px) and (orientation: portrait) {
+  .map-window { max-height: clamp(440px, 76vh, 840px); }
+}
 .map-window .site { cursor: pointer; outline: none; }
 .map-window text { pointer-events: none; font: 600 15px "Segoe UI", sans-serif; fill: #232522; text-anchor: middle; }
 .map-window .disc { stroke: #524e393b; stroke-width: 1; }
 .map-window .target { fill: transparent; }
 .map-window .number, .show-numbers .symbol { display: none; }
 .show-numbers .number { display: inline; }
-.map-window .number { font-size: 13px; }
+.map-window .number { font-size: 14px; font-variant-numeric: tabular-nums; }
 .map-window .site:not(.visible-charge) .value, .map-window .leaders line:not(.visible-charge),
 .map-window .site:not(.pinned) .pin-charge, .map-window .site.pinned .short-charge { display: none; }
 .map-window .leaders { stroke: #a6a18c; stroke-width: 1.2; pointer-events: none; }
 .map-window .leaders line.pinned { stroke: #bd8e13; stroke-width: 2; }
 .map-window .negative rect { fill: #fbeae5; stroke: #efd3c9; }
 .map-window .positive rect { fill: #e8f3fa; stroke: #cddeec; }
-.map-window .value text { font-size: 13px; font-variant-numeric: tabular-nums; }
+.map-window .value text { font-size: 14px; font-variant-numeric: tabular-nums; }
 .map-window .negative .value text { fill: #812f27; }
 .map-window .positive .value text { fill: #194f78; }
 .map-window .site.unseen .disc { stroke: #b82b8d; stroke-width: 2; }

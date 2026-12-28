@@ -1,5 +1,78 @@
 'use strict';
 const spec={"blobs":{"engine":{"length":4756664,"sha256":"30d0ba2c72da2b2d7bfc401c88aa8413d163febfe4105c06aea9768777485eda"},"weights":{"length":6800080,"sha256":"5e047883981aef9ef25655e4b5eaf4e0a38ce1c518b40975be9eabe19d2ba8ad"},"reference":{"length":31562538,"sha256":"4290bfa36b7f7e2beea08e959b814b3887e8781f5a12a6ef96f3c7065d4b4e8b"},"smiles":{"length":4595554,"sha256":"6d9b6211b008e2ff08fbfce9c5d04976c05711ca08ee3314ee47ae42fbb58358"}},"stats":{"source":"DrugESP-149k training split (MOSES train minus 10% validation, seed 42), 120,742 molecules","hard_limits":{"mw_min":250.0,"mw_max":350.0,"heavy_min":13,"heavy_max":26,"atoms_min":15,"atoms_max":61,"elements":["H","C","N","O","F","S","Cl"],"formal_charges_allowed":false},"descriptor_range_train":{"mw":[250.106,349.88700000000017],"n_heavy":[13.0,26.0],"n_atoms_with_H":[15.0,61.0],"rotatable_bonds":[0.0,7.0],"rings":[0.0,7.0],"aromatic_rings":[0.0,5.0],"max_ring_size":[0.0,7.0],"hbd":[0.0,7.0],"hba":[1.0,11.0],"logp_crippen":[-3.851399999999997,5.5533000000000055],"tpsa":[3.24,179.48],"fraction_csp3":[0.0,1.0],"stereocenters":[0.0,12.0]},"soft_thresholds":{"sim_out":0.4,"sim_border":0.46,"sim_out_pct_test":1.0323791647114031,"sim_border_pct_test":4.565261111483542,"rare_env_count":5},"calibration":{"note":"SchNet errors vs DFT CHELPG on the held-out MOSES test split (14,917 molecules) using the dataset MMFF94 geometries","by_max_tanimoto":[{"lo":0,"hi":0.3,"n_test_mol":11,"mol_mae_mean":0.03984307482678613,"mol_mae_p90":0.07447429204273226},{"lo":0.3,"hi":0.35,"n_test_mol":34,"mol_mae_mean":0.033795146326375376,"mol_mae_p90":0.04129328844752389},{"lo":0.35,"hi":0.4,"n_test_mol":109,"mol_mae_mean":0.024336737157728897,"mol_mae_p90":0.031428014028970816},{"lo":0.4,"hi":0.45,"n_test_mol":401,"mol_mae_mean":0.021152286909962348,"mol_mae_p90":0.02907309830461608},{"lo":0.45,"hi":0.5,"n_test_mol":904,"mol_mae_mean":0.015970435137260933,"mol_mae_p90":0.026013453734865497},{"lo":0.5,"hi":0.6,"n_test_mol":4863,"mol_mae_mean":0.013603344394290529,"mol_mae_p90":0.022890156544893864},{"lo":0.6,"hi":0.7,"n_test_mol":5567,"mol_mae_mean":0.011321152720086372,"mol_mae_p90":0.019689738119222998},{"lo":0.7,"hi":1.0,"n_test_mol":3028,"mol_mae_mean":0.010876619887180703,"mol_mae_p90":0.019632054883202504}],"by_atom_r2_env_count":[{"label":"unseen","count_lo_exclusive":-1,"count_hi_inclusive":0,"n_test_atoms":2550,"atom_mae":0.056272144151884716},{"label":"1-4","count_lo_exclusive":0,"count_hi_inclusive":4,"n_test_atoms":6709,"atom_mae":0.03981139109395488},{"label":"5-20","count_lo_exclusive":4,"count_hi_inclusive":20,"n_test_atoms":17317,"atom_mae":0.030274871539899023},{"label":"21-100","count_lo_exclusive":20,"count_hi_inclusive":100,"n_test_atoms":44008,"atom_mae":0.023690184453485943},{"label":">100","count_lo_exclusive":100,"count_hi_inclusive":null,"n_test_atoms":525796,"atom_mae":0.010613978636514343}],"atom_unseen_r1_mae":0.08179161719030492,"n_atoms_unseen_r1":68},"test_metrics_dataset_geometry":{"split":"test (MOSES test, held out)","n_mol":14917,"n_atoms":596380,"MAE_e":0.012673469414612806,"RMSE_e":0.0278549619766216,"R":0.9960114256411775,"max_abs_err_e":2.866883984472275,"cpu_seconds":57.9,"MAE_H":0.005954032297892389,"MAE_C":0.020151306952044427,"MAE_N":0.01867339029515415,"MAE_O":0.008067048244227036,"MAE_F":0.005289577265923749,"MAE_S":0.01278030691684924,"MAE_Cl":0.005204759666248851,"mol_MAE_median_e":0.010517604340749631,"mol_MAE_p95_e":0.02668435110586122,"dipole_mag_MAE_D":0.2684229019718352,"dipole_vec_RMSE_D":0.6010160069896744,"dipole_mag_MAE_D_DFTchelpg_vs_DFT":1.791636828988526e-05},"rdkit_selfcheck":{"rdkit_version":"2026.09.1","molecules":[{"smiles":"O=C(NCc1ccncc1)N(Cc1ccccc1)Cc1ccco1","fp_hex":"00004000000000000000800010000000000000000000000044000000002000010000000000000000000000000000002104000000000000000000002000040010000000000000004000100000000000020020800000000000000000000000000000001000010000000000000000004000000000000000000000002000000000000000000000200000800000000000001080000000000100800000400000000000000000000000000000000000080000000000000000000020000000000002000000000000040000001000000000000000000000000000000000000220000000000000000000000000002040000000000402020000000000000000000000800000","env_r2":[2951068830,1079545422,3203606855,2693014400,2734943537,2841955068,2098097768,784585256,2098097768,2841955068,998315549,3083310321,378783258,548386637,62162552,3434436707,62162552,548386637,350380515,3597038059,4144129768,2367084896,773593461,1357125064,400044717,2756880952,2756880952,2448859217,3597353386,3597353386,2448859217,723759212,723759212,2448859217,46483999,46483999,46483999,2448859217,723759212,723759212,2448859217,46483999,2581762792]},{"smiles":"CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1","fp_hex":"00000000000000000000000000000000010000000400000000000080000000000000000000000020020000008000002004000000000000000000000000000000000000000000400000000000000080000020000000000000000008088000000400000002000080400010000000104000000000020100000000000010000000000000000040002000800000000000004000800000000100000000000000000000000100000000000000000000080000000000000000000001000000000000000000000000100000000000000000000000000010000000000000000200000000000000000000000000000040000000001000000000000000000000000000000000","env_r2":[1894057299,3060960549,1643603180,221153925,4045721290,186868645,1832316515,379586349,2507733238,4135705401,1964841439,3233187006,3782709195,1833500145,3523652359,583503149,62162552,3434436707,62162552,583503149,3688482231,3688482231,3688482231,2448859217,2448859217,2449133478,1690632014,1690632014,2448859217,46483999,46483999,46483999,2448859217]},{"smiles":"CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1","fp_hex":"08000000000000000000000000000000000000000000000000000000000000800000000000000001000000020000002000000000000000000000000000000200000000000000000000000000000000000020800000000000001000000000000000000000000000000000000000101080000000000000008000000000000000000000000040000000001000000000000080009000800000000000000000000200000000000000000000000000080002000000000000004000080000000000008002000000000000000000000000000000001000000000002000020200000000000008000000000000000040000000000000000000000000000000000000000000","env_r2":[3882077462,689015101,3014227422,3834212775,2502752127,4289046755,1075446706,1075446706,1385455926,4039337685,1481346858,3889067902,965536355,1481346858,4039337685,2895999632,503074166,3493631859,3493631859,3493631859,2449133478,3736410568,2448859217,2448859217,1568358125,1568358125,2448859217,2448859217]}]}},"patterns":[["Anhydride","O=C-O-C=O"],["Imide","O=[#6]~[#7]~[#6]=O"],["Urea","[#7]~[#6](=O)~[#7]"],["Thiourea","[#7]~[#6](=S)~[#7]"],["Carbamate","[#7]~[#6](=O)~[#8;X2;H0]"],["Carbonate","[OX2H0]-C(=O)-[OX2H0]"],["Guanidine","N-C(=N)-N"],["Amidine","N-C=N"],["Carboxylic acid","C(=O)-[OX2H1]"],["Lactam","O=[#6]@[#7]"],["Lactone","O=[#6]@[#8;X2;H0]"],["Amide","O=C-[#7]"],["Thioamide","S=C-N"],["Ester","O=C-[OX2H0]"],["Thioester","O=C-[SX2H0]"],["Acyl halide","O=C-[F,Cl]"],["Aldehyde","[CH1]=O"],["Ketone","[$([C](-[#6])-[#6])]=O"],["Isocyanate","N=C=O"],["Isothiocyanate","N=C=S"],["Sulfonamide","N-S(=O)(=O)"],["Sulfonic acid","[OX2H1]-S(=O)(=O)"],["Sulfonyl halide","[F,Cl]-S(=O)(=O)"],["Sulfonate ester","[OX2H0]-S(=O)(=O)"],["Sulfone","[$(S(-[#6])-[#6])](=O)(=O)"],["Sulfoxide","[$([SX3](-[#6])-[#6])]=O"],["Disulfide","[SX2]-[SX2]"],["Thiol","[SX2H1]"],["Thioether","[$([SX2](-[#6])-[#6])]"],["Nitrile","C#N"],["Oxime","C=N-[OX2H1]"],["Hydrazone","C=N-N"],["Imine","C=N"],["Azo","N=N"],["Primary amine","[NX3H2;$([N]-[#6])]"],["Secondary amine","[NX3H1;$([N](-[#6])-[#6])]"],["Tertiary amine","[$([NX3](-[#6])(-[#6])-[#6])]"],["Phenol","[OX2H1;$([O]-c)]"],["Alcohol","[OX2H1;$([O]-[CX4])]"],["Enol","[OX2H1]-C=C"],["Epoxide","O1CC1"],["Methoxy","[OX2;$([O]-[#6;!H3]);!$([O]-C=[O,S])]-[CH3]"],["Ether","[$([OX2](-[#6])-[#6])]"],["Peroxide","[OX2]-[OX2]"],["Trifluoromethyl","F-C(-F)(-F)"],["Difluoromethyl","F-[CH1]-F"],["Fluoro","[F]"],["Chloro","[Cl]"],["Alkyne","C#C"],["Alkene","C=C"]],"rings":[["Benzene","c1ccccc1"],["Pyridine","n1ccccc1"],["Pyridazine","n1ncccc1"],["Pyrimidine","n1cnccc1"],["Pyrazine","n1ccncc1"],["Pyrrole","n1cccc1"],["Furan","o1cccc1"],["Thiophene","s1cccc1"],["Imidazole","n1cncc1"],["Pyrazole","n1nccc1"],["Oxazole","o1cncc1"],["Isoxazole","o1nccc1"],["Thiazole","s1cncc1"],["Isothiazole","s1nccc1"],["Triazole","n1nncc1"],["Triazole","n1ncnc1"]],"examples":[{"name":"diazepam","smiles":"CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1","level":"in-domain","max_sim":0.75},{"name":"sulfamethoxazole","smiles":"CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1","level":"in-domain","max_sim":0.551},{"name":"trimethoprim","smiles":"COC1=CC(CC2=CN=C(N)N=C2N)=CC(OC)=C1OC","level":"in-domain","max_sim":0.725},{"name":"flumazenil","smiles":"CCOC(=O)C1=C2CN(C)C(=O)C3=CC(F)=CC=C3N2C=N1","level":"in-domain","max_sim":0.796},{"name":"leflunomide","smiles":"CC1=C(C=NO1)C(=O)NC1=CC=C(C=C1)C(F)(F)F","level":"in-domain","max_sim":0.651},{"name":"mirtazapine","smiles":"CN1CCN2C(C1)C1=C(CC3=C2N=CC=C3)C=CC=C1","level":"in-domain","max_sim":0.604},{"name":"oxcarbazepine","smiles":"NC(=O)N1C2=CC=CC=C2C(=O)CC2=C1C=CC=C2","level":"in-domain","max_sim":1.0},{"name":"propranolol","smiles":"CC(C)NCC(O)COC1=C2C=CC=CC2=CC=C1","level":"borderline","max_sim":0.531},{"name":"letrozole","smiles":"N#CC1=CC=C(C=C1)C(N1C=NC=N1)C1=CC=C(C=C1)C#N","level":"borderline","max_sim":0.758},{"name":"fentanyl","smiles":"CCC(=O)N(C1CCN(CCC2=CC=CC=C2)CC1)C1=CC=CC=C1","level":"in-domain","max_sim":0.462},{"name":"aspirin (too small)","smiles":"CC(=O)Oc1ccccc1C(=O)O","level":"rejected","max_sim":null,"first_error":"Molecular weight 180.2 Da is outside the training range 250-350 Da."},{"name":"nifedipine (nitro group = charged atoms)","smiles":"COC(=O)C1=C(C)NC(C)=C(C1C1=C(C=CC=C1)[N+]([O-])=O)C(=O)OC","level":"rejected","max_sim":null,"first_error":"Formally charged atoms (N22(+1), O24(-1)). The training set has no charged atoms at all (n"},{"name":"bromazepam (Br not in training set)","smiles":"O=C1CN=C(c2ccccn2)c2cc(Br)ccc2N1","level":"rejected","max_sim":null,"first_error":"Element(s) Br not in the training set (allowed: H, C, N, O, F, S, Cl)."},{"name":"sodium salicylate (salt)","smiles":"O=C([O-])c1ccccc1O.[Na+]","level":"rejected","max_sim":null,"first_error":"2 disconnected fragments (salt or mixture). The training set has single molecules only; th"}],"radii":{"cosmo":{"H":1.3,"C":2.0,"N":1.83,"O":1.72,"F":1.72,"S":2.16,"Cl":2.05},"bondi":{"H":1.2,"C":1.7,"N":1.55,"O":1.52,"F":1.47,"S":1.8,"Cl":1.75}},"ball":{"H":0.22,"C":0.34,"N":0.33,"O":0.32,"F":0.3,"S":0.42,"Cl":0.4},"cpk":{"H":"#EDEDED","C":"#5A5A5A","N":"#2F55E6","O":"#E8342A","F":"#7BD148","S":"#E6C229","Cl":"#25C26E"},"factor":332.063330093,"debye":4.80320427,"provenance":{"software":"CHELSEA 0.1.0","software_author":"Umut Ozuguzel","model_revision":"b73c53986bb93233c28db603ab814e4d5f0161ed","paper_doi":"10.1038/s41597-026-08831-7","dataset_doi":"10.5281/zenodo.21709579"}};
+// Label placement mirrors charge_map.py. Reserve every atom and leader line
+// before committing the least flexible labels, expanding the drawing if needed.
+function placeLabels(xy,radii,bonds,width,height,relax) {
+    const options=xy.map(([x,y],i)=>{
+        const list=[];
+        for(const gap of [8,16,26,40,60]) {
+            for(let k=0;k<24;k++) {
+                const angle=Math.PI*k/12, dx=Math.cos(angle)*(26+radii[i]+gap), dy=Math.sin(angle)*(11+radii[i]+gap);
+                const a=x+dx,b=y+dy;
+                if(a<29 || b<14 || a>width-29 || b>height-14) continue;
+                const dist=Math.hypot(dx,dy);
+                let closest=dist, cost=dist, valid=true;
+                for(let j=0;j<xy.length;j++) {
+                    const u=Math.abs(xy[j][0]-a),v=Math.abs(xy[j][1]-b);
+                    if(Math.max(u-26,0)**2+Math.max(v-11,0)**2<(radii[j]+7)**2) {valid=false;break;}
+                    closest=Math.min(closest,Math.sqrt(u*u+v*v));
+                }
+                if(!valid) continue;
+                for(const [j,l] of bonds) {
+                    const [x1,y1]=xy[j], [x2,y2]=xy[l], nx=y1-y2, ny=x2-x1;
+                    const side=(a-x1)*nx+(b-y1)*ny;
+                    const crosses=Math.abs(a-(x1+x2)/2)<=Math.abs(ny)/2+30 &&
+                        Math.abs(b-(y1+y2)/2)<=Math.abs(nx)/2+15 && Math.abs(side)<=30*Math.abs(nx)+15*Math.abs(ny);
+                    const cuts=i!==j && i!==l && side*((x-x1)*nx+(y-y1)*ny)<0 &&
+                        ((y1-y)*dx-(x1-x)*dy)*((y2-y)*dx-(x2-x)*dy)<0;
+                    if(!relax && (crosses||cuts)) {valid=false;break;}
+                    if(crosses) cost+=150;
+                    if(cuts) cost+=80;
+                }
+                if(valid) list.push({a,b,score:cost+2*(dist-closest)});
+            }
+        }
+        return list.sort((a,b)=>a.score-b.score);
+    });
+    const out=[];
+    for(let j=0;j<xy.length;++j) {
+        let i=-1;
+        for(let k=0;k<xy.length;k++) if(!out[k] && (i<0 || options[k].length<options[i].length)) i=k;
+        if(!options[i].length) return null;
+        const {a,b}=options[i][0];
+        out[i]=[a,b];
+        for(let k=0;k<xy.length;k++) if(!out[k]) options[k]=options[k].filter(p=>Math.abs(a-p.a)>=55||Math.abs(b-p.b)>=25);
+    }
+    return out;
+}
+
+// On a phone, fit the same bond drawing to a tall frame. Rotate and scale
+// the coordinates together, then place the atom text and charges upright.
+// This transforms only the SVG. Atom indices, bonds and charges never change.
+function portraitLayout(original,radii,bonds) {
+    const aspect=1.65;
+    let best=null;
+    for(let degrees=0; degrees<180; degrees+=5) {
+        const angle=degrees*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
+        const points=original.map(([x,y])=>[x*c-y*s,x*s+y*c]);
+        const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+        const l=Math.min(...xs), r=Math.max(...xs), t=Math.min(...ys), b=Math.max(...ys);
+        const span=Math.max(r-l,(b-t)/aspect);
+        if(!best || span<best.span) best={span,c,s,x:(l+r)/2,y:(t+b)/2,points,w:r-l,h:b-t};
+    }
+    for(const w of [400,440,484,532,584,644,708]) {
+        const h=Math.round(w*aspect), scale=Math.min((w-76)/best.w,(h-96)/best.h);
+        const dx=w/2-best.x*scale, dy=h/2-best.y*scale;
+        const xy=best.points.map(([x,y])=>[x*scale+dx,y*scale+dy]);
+        // Keep even the outer rings of adjacent selected atoms apart.
+        if(xy.some(([x,y],i)=>xy.some(([a,b],j)=>j<i && Math.hypot(a-x,b-y)<radii[i]+radii[j]+10))) continue;
+        const labels=placeLabels(xy,radii,bonds,w,h,w>=644);
+        if(!labels) continue;
+        const c=best.c*scale, s=best.s*scale;
+        return {xy,labels,viewBox:[0,0,w,h].join(' '),matrix:'matrix('+[c,s,-s,c,dx,dy].join(' ')+') '};
+    }
+    return null;
+}
 const $ = id=>document.getElementById(id);
 const views = Object.create(null);
 function mount(id, setup) {
@@ -112,52 +185,6 @@ function groupPanel(d) {
         <div class="group-grid">${cards}</div></details>`;
 }
 
-// Label placement mirrors charge_map.py. Reserve every atom and leader line
-// before committing the least flexible labels, expanding the drawing if needed.
-function placeLabels(xy,radii,bonds,width,height,relax) {
-    const options=xy.map(([x,y],i)=>{
-        const list=[];
-        for(const gap of [8,16,26,40,60]) {
-            for(let k=0;k<24;k++) {
-                const angle=Math.PI*k/12, dx=Math.cos(angle)*(26+radii[i]+gap), dy=Math.sin(angle)*(11+radii[i]+gap);
-                const a=x+dx,b=y+dy;
-                if(a<29 || b<14 || a>width-29 || b>height-14) continue;
-                const dist=Math.hypot(dx,dy);
-                let closest=dist, cost=dist, valid=true;
-                for(let j=0;j<xy.length;j++) {
-                    const u=Math.abs(xy[j][0]-a),v=Math.abs(xy[j][1]-b);
-                    if(Math.max(u-26,0)**2+Math.max(v-11,0)**2<(radii[j]+7)**2) {valid=false;break;}
-                    closest=Math.min(closest,Math.sqrt(u*u+v*v));
-                }
-                if(!valid) continue;
-                for(const [j,l] of bonds) {
-                    const [x1,y1]=xy[j], [x2,y2]=xy[l], nx=y1-y2, ny=x2-x1;
-                    const side=(a-x1)*nx+(b-y1)*ny;
-                    const crosses=Math.abs(a-(x1+x2)/2)<=Math.abs(ny)/2+30 &&
-                        Math.abs(b-(y1+y2)/2)<=Math.abs(nx)/2+15 && Math.abs(side)<=30*Math.abs(nx)+15*Math.abs(ny);
-                    const cuts=i!==j && i!==l && side*((x-x1)*nx+(y-y1)*ny)<0 &&
-                        ((y1-y)*dx-(x1-x)*dy)*((y2-y)*dx-(x2-x)*dy)<0;
-                    if(!relax && (crosses||cuts)) {valid=false;break;}
-                    if(crosses) cost+=150;
-                    if(cuts) cost+=80;
-                }
-                if(valid) list.push({a,b,score:cost+2*(dist-closest)});
-            }
-        }
-        return list.sort((a,b)=>a.score-b.score);
-    });
-    const out=[];
-    for(let j=0;j<xy.length;++j) {
-        let i=-1;
-        for(let k=0;k<xy.length;k++) if(!out[k] && (i<0 || options[k].length<options[i].length)) i=k;
-        if(!options[i].length) return null;
-        const {a,b}=options[i][0];
-        out[i]=[a,b];
-        for(let k=0;k<xy.length;k++) if(!out[k]) options[k]=options[k].filter(p=>Math.abs(a-p.a)>=55||Math.abs(b-p.b)>=25);
-    }
-    return out;
-}
-
 function chargeDrawing(d) {
     const original=d.art.xy, radii=d.species.map(s=>s==='H'?12:16);
     const lo=[0,1].map(k=>Math.min(...original.map(p=>p[k])));
@@ -199,7 +226,7 @@ function chargeDrawing(d) {
     }
     // Only import paths emitted for bonds, never the user's SMILES or SVG markup.
     const paths=(d.art.drawing.match(/<path class='bond-[^>]+\/>/g)||[]).join('').replaceAll('#000000','#706e62');
-    return `<section class="charge-map" data-selection-key="${d.key}">
+    return `<section class="charge-map" data-selection-key="${d.key}" data-bonds="${JSON.stringify(d.bonds)}">
         <div class="map-tools">
           <button data-mode="charges" aria-pressed="false">Show all charges</button>
           <button data-mode="numbers">Atom numbers</button>
@@ -532,7 +559,10 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
-    let charges = [], showAll = false;
+    let charges = [];
+    // A fresh charge map shows values without selecting atoms or covering
+    // the 3D surface. Explicit Show/Hide and Clear still act across views.
+    let labelScope = '2d';
     let refreshGroups = null;
     function setPicked(i, picked) {
         if (picked) {
@@ -540,7 +570,7 @@ function createAtomSelection() {
             omitted.delete(i);
         } else {
             selected.delete(i);
-            if (showAll) omitted.add(i);
+            if (labelScope !== 'picked') omitted.add(i);
         }
     }
     function updateSums() {
@@ -570,9 +600,12 @@ function createAtomSelection() {
     return {
         selected, preview, mode: '',
         get canSelectAll() { return selected.size < charges.length; },
-        get all() { return showAll || (charges.length > 0 && selected.size === charges.length); },
+        get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
+        get mapAll() { return labelScope === '2d' || this.all; },
         get active() { return !!(selected.size || this.all || this.mode); },
-        visible(i) { return selected.has(i) || (this.all && !omitted.has(i)); },
+        visible(i, view='3d') {
+            return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
+        },
         observeGroups(refresh) {
             refreshGroups = refresh;
             refresh(key);
@@ -610,7 +643,7 @@ function createAtomSelection() {
                 key = id;
                 // A new 2D result may arrive before the matching table.
                 if (tableKey !== id) this.setTable(id, null);
-                this.clear();
+                this.clear({newResult:true});
             } else if (firstCharges) {
                 // Enable Select all if the map mounted before the scene arrived.
                 notify('mount');
@@ -634,15 +667,16 @@ function createAtomSelection() {
         selectAll() {
             if (!this.canSelectAll) return;
             // Use the whole molecule even when the table is sorted or filtered.
-            showAll = false;
+            labelScope = 'picked';
             omitted.clear();
             selected.clear();
             for (const i of charges.keys()) selected.add(i);
             notify('select');
         },
-        toggleAll() {
-            showAll = !this.all;
-            if (!showAll) selected.clear();
+        toggleAll(view='3d') {
+            const hide = view === '2d' ? this.mapAll : this.all;
+            labelScope = hide ? 'picked' : 'both';
+            if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
@@ -650,12 +684,14 @@ function createAtomSelection() {
             this.mode = this.mode === 'numbers' ? 'types' : 'numbers';
             notify('names');
         },
-        clear() {
+        clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            this.mode = '';
-            showAll = false;
+            // Atom types vs numbers is a display preference, not an atom
+            // selection. Keep it when switching molecules, reset on Clear.
+            if (!newResult) this.mode = '';
+            labelScope = newResult ? '2d' : 'picked';
             notify('clear');
         }
     };
@@ -1280,7 +1316,10 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
-    let charges = [], showAll = false;
+    let charges = [];
+    // A fresh charge map shows values without selecting atoms or covering
+    // the 3D surface. Explicit Show/Hide and Clear still act across views.
+    let labelScope = '2d';
     let refreshGroups = null;
     function setPicked(i, picked) {
         if (picked) {
@@ -1288,7 +1327,7 @@ function createAtomSelection() {
             omitted.delete(i);
         } else {
             selected.delete(i);
-            if (showAll) omitted.add(i);
+            if (labelScope !== 'picked') omitted.add(i);
         }
     }
     function updateSums() {
@@ -1318,9 +1357,12 @@ function createAtomSelection() {
     return {
         selected, preview, mode: '',
         get canSelectAll() { return selected.size < charges.length; },
-        get all() { return showAll || (charges.length > 0 && selected.size === charges.length); },
+        get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
+        get mapAll() { return labelScope === '2d' || this.all; },
         get active() { return !!(selected.size || this.all || this.mode); },
-        visible(i) { return selected.has(i) || (this.all && !omitted.has(i)); },
+        visible(i, view='3d') {
+            return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
+        },
         observeGroups(refresh) {
             refreshGroups = refresh;
             refresh(key);
@@ -1358,7 +1400,7 @@ function createAtomSelection() {
                 key = id;
                 // A new 2D result may arrive before the matching table.
                 if (tableKey !== id) this.setTable(id, null);
-                this.clear();
+                this.clear({newResult:true});
             } else if (firstCharges) {
                 // Enable Select all if the map mounted before the scene arrived.
                 notify('mount');
@@ -1382,15 +1424,16 @@ function createAtomSelection() {
         selectAll() {
             if (!this.canSelectAll) return;
             // Use the whole molecule even when the table is sorted or filtered.
-            showAll = false;
+            labelScope = 'picked';
             omitted.clear();
             selected.clear();
             for (const i of charges.keys()) selected.add(i);
             notify('select');
         },
-        toggleAll() {
-            showAll = !this.all;
-            if (!showAll) selected.clear();
+        toggleAll(view='3d') {
+            const hide = view === '2d' ? this.mapAll : this.all;
+            labelScope = hide ? 'picked' : 'both';
+            if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
@@ -1398,12 +1441,14 @@ function createAtomSelection() {
             this.mode = this.mode === 'numbers' ? 'types' : 'numbers';
             notify('names');
         },
-        clear() {
+        clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            this.mode = '';
-            showAll = false;
+            // Atom types vs numbers is a display preference, not an atom
+            // selection. Keep it when switching molecules, reset on Clear.
+            if (!newResult) this.mode = '';
+            labelScope = newResult ? '2d' : 'picked';
             notify('clear');
         }
     };
@@ -1620,7 +1665,10 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
-    let charges = [], showAll = false;
+    let charges = [];
+    // A fresh charge map shows values without selecting atoms or covering
+    // the 3D surface. Explicit Show/Hide and Clear still act across views.
+    let labelScope = '2d';
     let refreshGroups = null;
     function setPicked(i, picked) {
         if (picked) {
@@ -1628,7 +1676,7 @@ function createAtomSelection() {
             omitted.delete(i);
         } else {
             selected.delete(i);
-            if (showAll) omitted.add(i);
+            if (labelScope !== 'picked') omitted.add(i);
         }
     }
     function updateSums() {
@@ -1658,9 +1706,12 @@ function createAtomSelection() {
     return {
         selected, preview, mode: '',
         get canSelectAll() { return selected.size < charges.length; },
-        get all() { return showAll || (charges.length > 0 && selected.size === charges.length); },
+        get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
+        get mapAll() { return labelScope === '2d' || this.all; },
         get active() { return !!(selected.size || this.all || this.mode); },
-        visible(i) { return selected.has(i) || (this.all && !omitted.has(i)); },
+        visible(i, view='3d') {
+            return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
+        },
         observeGroups(refresh) {
             refreshGroups = refresh;
             refresh(key);
@@ -1698,7 +1749,7 @@ function createAtomSelection() {
                 key = id;
                 // A new 2D result may arrive before the matching table.
                 if (tableKey !== id) this.setTable(id, null);
-                this.clear();
+                this.clear({newResult:true});
             } else if (firstCharges) {
                 // Enable Select all if the map mounted before the scene arrived.
                 notify('mount');
@@ -1722,15 +1773,16 @@ function createAtomSelection() {
         selectAll() {
             if (!this.canSelectAll) return;
             // Use the whole molecule even when the table is sorted or filtered.
-            showAll = false;
+            labelScope = 'picked';
             omitted.clear();
             selected.clear();
             for (const i of charges.keys()) selected.add(i);
             notify('select');
         },
-        toggleAll() {
-            showAll = !this.all;
-            if (!showAll) selected.clear();
+        toggleAll(view='3d') {
+            const hide = view === '2d' ? this.mapAll : this.all;
+            labelScope = hide ? 'picked' : 'both';
+            if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
@@ -1738,12 +1790,14 @@ function createAtomSelection() {
             this.mode = this.mode === 'numbers' ? 'types' : 'numbers';
             notify('names');
         },
-        clear() {
+        clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            this.mode = '';
-            showAll = false;
+            // Atom types vs numbers is a display preference, not an atom
+            // selection. Keep it when switching molecules, reset on Clear.
+            if (!newResult) this.mode = '';
+            labelScope = newResult ? '2d' : 'picked';
             notify('clear');
         }
     };
@@ -1812,11 +1866,56 @@ function inspectAtom(site) {
     }
 }
 
+// Keep the original landscape SVG for wider windows and cache a single
+// upright portrait arrangement per molecule. Swap geometry in place so all
+// existing selection handlers, focus and keyboard navigation still apply.
+const phoneMap = matchMedia('(max-width: 570px) and (orientation: portrait)');
+const layouts = new WeakMap();
+function fitOrientation(map) {
+    if (!map) return;
+    // Gradio can patch a new molecule into the same section. Never reuse the
+    // previous molecule's coordinates even when the atom count is identical.
+    const key = map.dataset.selectionKey;
+    if (layouts.get(map)?.key !== key) layouts.delete(map);
+    if (!phoneMap.matches && !layouts.has(map)) return;
+    const svg = map.querySelector('.map-window svg'), bonds = svg.firstElementChild;
+    const sites = [...svg.querySelectorAll('.site')], leaders = svg.querySelectorAll('.leaders line');
+    if (!layouts.has(map)) {
+        const point = g => {
+            const m = g.transform.baseVal.getItem(0).matrix;
+            return [m.e,m.f];
+        };
+        const xy = sites.map(s => point(s.firstElementChild));
+        const radii = sites.map(s => Number(s.querySelector('.disc').getAttribute('r')));
+        const wide = {xy, labels:sites.map(s=>point(s.querySelector('.value'))),
+            viewBox:svg.getAttribute('viewBox'), matrix:''};
+        layouts.set(map, {key, wide, tall:portraitLayout(xy,radii,JSON.parse(map.dataset.bonds)),
+            base:bonds.getAttribute('transform')});
+    }
+    const {wide,tall,base} = layouts.get(map);
+    const target = phoneMap.matches && tall ? tall : wide;
+    if (svg.getAttribute('viewBox') === target.viewBox) return;
+    clearAtom(map);
+    zoom(map,'fit');
+    svg.setAttribute('viewBox',target.viewBox);
+    bonds.setAttribute('transform',target.matrix+base);
+    sites.forEach((site,i)=>{
+        const [x,y] = target.xy[i], [u,v] = target.labels[i];
+        site.firstElementChild.setAttribute('transform','translate('+x+' '+y+')');
+        site.querySelector('.value').setAttribute('transform','translate('+u+' '+v+')');
+        const line = leaders[i];
+        line.setAttribute('x1',x); line.setAttribute('y1',y);
+        line.setAttribute('x2',u); line.setAttribute('y2',v);
+    });
+}
+phoneMap.addEventListener('change',()=>fitOrientation(element.querySelector('.charge-map')));
+
 // The map can mount after the first 3D pick. Reapply the current selection both
 // on mount and when Gradio replaces the SVG for a different prediction.
 function bindMap() {
     const map = element.querySelector('.charge-map');
     if (!map) return;
+    fitOrientation(map);
     const sites = map.querySelectorAll('.site, .leaders line');
     const charges = map.querySelector('[data-mode="charges"]');
     const numbers = map.querySelector('[data-mode="numbers"]');
@@ -1832,15 +1931,16 @@ function bindMap() {
         const numbered = picks.mode === 'numbers';
         map.classList.toggle('show-numbers', numbered);
         numbers.textContent = numbered ? 'Atom types' : 'Atom numbers';
-        charges.setAttribute('aria-pressed', String(picks.all));
-        charges.textContent = picks.all ? 'Hide all charges' : 'Show all charges';
+        charges.setAttribute('aria-pressed', String(picks.mapAll));
+        charges.textContent = picks.mapAll ? 'Hide all charges' : 'Show all charges';
+        if (picks.mapAll && (reason === 'charges' || reason === 'select')) zoom(map, 'fit');
         select.disabled = !picks.canSelectAll;
         clear.disabled = !picks.active;
         for (const node of sites) {
             const index = Number(node.dataset.atom);
             const pinned = picks.selected.has(index);
             node.classList.toggle('pinned', pinned);
-            node.classList.toggle('visible-charge', picks.visible(index));
+            node.classList.toggle('visible-charge', picks.visible(index, '2d'));
             if (node.classList.contains('site')) node.setAttribute('aria-pressed', String(pinned));
         }
     }, map.querySelector('.charge-sum'));
@@ -1885,18 +1985,21 @@ element.addEventListener('keydown', e => {
 function zoom(map, action) {
     const frame = map.querySelector('.map-window');
     const svg = frame.querySelector('svg');
+    // Fit the entire drawing, including the outer charge boxes. Force no
+    // minimum zoom when the map is narrow or mounted on a hidden tab.
+    if (action === 'fit') {
+        svg.style.removeProperty('width');
+        svg.style.removeProperty('max-height');
+        frame.scrollLeft = frame.scrollTop = 0;
+        return;
+    }
     const current = svg.getBoundingClientRect();
     const view = svg.viewBox.baseVal;
     const ratio = view.width / view.height;
     const width = Math.min(current.width, current.height * ratio);
     const fit = Math.min(frame.offsetWidth, parseFloat(getComputedStyle(frame).maxHeight) * ratio);
-    let target = Math.min(2400, width * (action === 'in' ? 1.25 : 0.8));
-    if (action === 'labels') target = Math.max(width, view.width * 0.94);
-    if (action === 'fit' || target <= fit + 1) {
-        svg.style.removeProperty('width');
-        svg.style.removeProperty('max-height');
-        return;
-    }
+    const target = Math.min(2400, width * (action === 'in' ? 1.25 : 0.8));
+    if (target <= fit + 1) return zoom(map, 'fit');
     const centerX = (frame.scrollLeft + frame.clientWidth / 2) / current.width;
     const centerY = (frame.scrollTop + frame.clientHeight / 2) / current.height;
     svg.style.width = target + 'px';
@@ -1918,10 +2021,7 @@ element.addEventListener('click', e => {
     if (mode === 'select') picks.selectAll();
     if (mode === 'clear') picks.clear();
     if (mode === 'numbers') picks.toggleNames();
-    if (mode === 'charges') {
-        picks.toggleAll();
-        if (picks.all) zoom(map, 'labels');
-    }
+    if (mode === 'charges') picks.toggleAll('2d');
 });
 });
 mount('groups',function(element,props,watch){
@@ -1931,7 +2031,10 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
-    let charges = [], showAll = false;
+    let charges = [];
+    // A fresh charge map shows values without selecting atoms or covering
+    // the 3D surface. Explicit Show/Hide and Clear still act across views.
+    let labelScope = '2d';
     let refreshGroups = null;
     function setPicked(i, picked) {
         if (picked) {
@@ -1939,7 +2042,7 @@ function createAtomSelection() {
             omitted.delete(i);
         } else {
             selected.delete(i);
-            if (showAll) omitted.add(i);
+            if (labelScope !== 'picked') omitted.add(i);
         }
     }
     function updateSums() {
@@ -1969,9 +2072,12 @@ function createAtomSelection() {
     return {
         selected, preview, mode: '',
         get canSelectAll() { return selected.size < charges.length; },
-        get all() { return showAll || (charges.length > 0 && selected.size === charges.length); },
+        get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
+        get mapAll() { return labelScope === '2d' || this.all; },
         get active() { return !!(selected.size || this.all || this.mode); },
-        visible(i) { return selected.has(i) || (this.all && !omitted.has(i)); },
+        visible(i, view='3d') {
+            return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
+        },
         observeGroups(refresh) {
             refreshGroups = refresh;
             refresh(key);
@@ -2009,7 +2115,7 @@ function createAtomSelection() {
                 key = id;
                 // A new 2D result may arrive before the matching table.
                 if (tableKey !== id) this.setTable(id, null);
-                this.clear();
+                this.clear({newResult:true});
             } else if (firstCharges) {
                 // Enable Select all if the map mounted before the scene arrived.
                 notify('mount');
@@ -2033,15 +2139,16 @@ function createAtomSelection() {
         selectAll() {
             if (!this.canSelectAll) return;
             // Use the whole molecule even when the table is sorted or filtered.
-            showAll = false;
+            labelScope = 'picked';
             omitted.clear();
             selected.clear();
             for (const i of charges.keys()) selected.add(i);
             notify('select');
         },
-        toggleAll() {
-            showAll = !this.all;
-            if (!showAll) selected.clear();
+        toggleAll(view='3d') {
+            const hide = view === '2d' ? this.mapAll : this.all;
+            labelScope = hide ? 'picked' : 'both';
+            if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
@@ -2049,12 +2156,14 @@ function createAtomSelection() {
             this.mode = this.mode === 'numbers' ? 'types' : 'numbers';
             notify('names');
         },
-        clear() {
+        clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            this.mode = '';
-            showAll = false;
+            // Atom types vs numbers is a display preference, not an atom
+            // selection. Keep it when switching molecules, reset on Clear.
+            if (!newResult) this.mode = '';
+            labelScope = newResult ? '2d' : 'picked';
             notify('clear');
         }
     };
