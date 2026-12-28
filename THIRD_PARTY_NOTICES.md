@@ -29,6 +29,10 @@ The [source repository's MIT notice](https://github.com/staradutt/DrugESP-149k/b
 
 The SHA-256 of the bundled checkpoint is `8fa6cf18235b563363e21507e37953663444c255655cf133eebfd8036943fb0f`.
 
+## PubChem name search
+
+Optional name and CID searches use [PubChem](https://pubchem.ncbi.nlm.nih.gov/) at the U.S. National Library of Medicine, National Center for Biotechnology Information, through [PUG REST](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest-tutorial). The linked PubChem record identifies the source of each retrieved compound title, formula and SMILES. Test fixtures reference CIDs [3958](https://pubchem.ncbi.nlm.nih.gov/compound/3958), [2519](https://pubchem.ncbi.nlm.nih.gov/compound/2519), [5234](https://pubchem.ncbi.nlm.nih.gov/compound/5234) and [91536](https://pubchem.ncbi.nlm.nih.gov/compound/91536). CHELSEA generates the displayed geometries and charge predictions.
+
 ## Related software and benchmark
 
 The molecular sets and split assignments in DrugESP originate from the [MOSES benchmark](https://github.com/molecularsets/moses), drawn from ZINC Clean Leads.

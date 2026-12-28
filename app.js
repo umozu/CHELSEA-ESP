@@ -1,5 +1,5 @@
 'use strict';
-const spec={"blobs":{"engine":{"length":4752476,"sha256":"8a5153ffa335d2cbf3ad87df06ebd440c17aac9d1753efc138c32571df84ec0b"},"weights":{"length":6800080,"sha256":"5e047883981aef9ef25655e4b5eaf4e0a38ce1c518b40975be9eabe19d2ba8ad"},"reference":{"length":31562538,"sha256":"4290bfa36b7f7e2beea08e959b814b3887e8781f5a12a6ef96f3c7065d4b4e8b"},"smiles":{"length":4595554,"sha256":"6d9b6211b008e2ff08fbfce9c5d04976c05711ca08ee3314ee47ae42fbb58358"}},"stats":{"source":"DrugESP-149k training split (MOSES train minus 10% validation, seed 42), 120,742 molecules","hard_limits":{"mw_min":250.0,"mw_max":350.0,"heavy_min":13,"heavy_max":26,"atoms_min":15,"atoms_max":61,"elements":["H","C","N","O","F","S","Cl"],"formal_charges_allowed":false},"descriptor_range_train":{"mw":[250.106,349.88700000000017],"n_heavy":[13.0,26.0],"n_atoms_with_H":[15.0,61.0],"rotatable_bonds":[0.0,7.0],"rings":[0.0,7.0],"aromatic_rings":[0.0,5.0],"max_ring_size":[0.0,7.0],"hbd":[0.0,7.0],"hba":[1.0,11.0],"logp_crippen":[-3.851399999999997,5.5533000000000055],"tpsa":[3.24,179.48],"fraction_csp3":[0.0,1.0],"stereocenters":[0.0,12.0]},"soft_thresholds":{"sim_out":0.4,"sim_border":0.46,"sim_out_pct_test":1.0323791647114031,"sim_border_pct_test":4.565261111483542,"rare_env_count":5},"calibration":{"note":"SchNet errors vs DFT CHELPG on the held-out MOSES test split (14,917 molecules) using the dataset MMFF94 geometries","by_max_tanimoto":[{"lo":0,"hi":0.3,"n_test_mol":11,"mol_mae_mean":0.03984307482678613,"mol_mae_p90":0.07447429204273226},{"lo":0.3,"hi":0.35,"n_test_mol":34,"mol_mae_mean":0.033795146326375376,"mol_mae_p90":0.04129328844752389},{"lo":0.35,"hi":0.4,"n_test_mol":109,"mol_mae_mean":0.024336737157728897,"mol_mae_p90":0.031428014028970816},{"lo":0.4,"hi":0.45,"n_test_mol":401,"mol_mae_mean":0.021152286909962348,"mol_mae_p90":0.02907309830461608},{"lo":0.45,"hi":0.5,"n_test_mol":904,"mol_mae_mean":0.015970435137260933,"mol_mae_p90":0.026013453734865497},{"lo":0.5,"hi":0.6,"n_test_mol":4863,"mol_mae_mean":0.013603344394290529,"mol_mae_p90":0.022890156544893864},{"lo":0.6,"hi":0.7,"n_test_mol":5567,"mol_mae_mean":0.011321152720086372,"mol_mae_p90":0.019689738119222998},{"lo":0.7,"hi":1.0,"n_test_mol":3028,"mol_mae_mean":0.010876619887180703,"mol_mae_p90":0.019632054883202504}],"by_atom_r2_env_count":[{"label":"unseen","count_lo_exclusive":-1,"count_hi_inclusive":0,"n_test_atoms":2550,"atom_mae":0.056272144151884716},{"label":"1-4","count_lo_exclusive":0,"count_hi_inclusive":4,"n_test_atoms":6709,"atom_mae":0.03981139109395488},{"label":"5-20","count_lo_exclusive":4,"count_hi_inclusive":20,"n_test_atoms":17317,"atom_mae":0.030274871539899023},{"label":"21-100","count_lo_exclusive":20,"count_hi_inclusive":100,"n_test_atoms":44008,"atom_mae":0.023690184453485943},{"label":">100","count_lo_exclusive":100,"count_hi_inclusive":null,"n_test_atoms":525796,"atom_mae":0.010613978636514343}],"atom_unseen_r1_mae":0.08179161719030492,"n_atoms_unseen_r1":68},"test_metrics_dataset_geometry":{"split":"test (MOSES test, held out)","n_mol":14917,"n_atoms":596380,"MAE_e":0.012673469414612806,"RMSE_e":0.0278549619766216,"R":0.9960114256411775,"max_abs_err_e":2.866883984472275,"cpu_seconds":57.9,"MAE_H":0.005954032297892389,"MAE_C":0.020151306952044427,"MAE_N":0.01867339029515415,"MAE_O":0.008067048244227036,"MAE_F":0.005289577265923749,"MAE_S":0.01278030691684924,"MAE_Cl":0.005204759666248851,"mol_MAE_median_e":0.010517604340749631,"mol_MAE_p95_e":0.02668435110586122,"dipole_mag_MAE_D":0.2684229019718352,"dipole_vec_RMSE_D":0.6010160069896744,"dipole_mag_MAE_D_DFTchelpg_vs_DFT":1.791636828988526e-05},"rdkit_selfcheck":{"rdkit_version":"2026.09.1","molecules":[{"smiles":"O=C(NCc1ccncc1)N(Cc1ccccc1)Cc1ccco1","fp_hex":"00004000000000000000800010000000000000000000000044000000002000010000000000000000000000000000002104000000000000000000002000040010000000000000004000100000000000020020800000000000000000000000000000001000010000000000000000004000000000000000000000002000000000000000000000200000800000000000001080000000000100800000400000000000000000000000000000000000080000000000000000000020000000000002000000000000040000001000000000000000000000000000000000000220000000000000000000000000002040000000000402020000000000000000000000800000","env_r2":[2951068830,1079545422,3203606855,2693014400,2734943537,2841955068,2098097768,784585256,2098097768,2841955068,998315549,3083310321,378783258,548386637,62162552,3434436707,62162552,548386637,350380515,3597038059,4144129768,2367084896,773593461,1357125064,400044717,2756880952,2756880952,2448859217,3597353386,3597353386,2448859217,723759212,723759212,2448859217,46483999,46483999,46483999,2448859217,723759212,723759212,2448859217,46483999,2581762792]},{"smiles":"CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1","fp_hex":"00000000000000000000000000000000010000000400000000000080000000000000000000000020020000008000002004000000000000000000000000000000000000000000400000000000000080000020000000000000000008088000000400000002000080400010000000104000000000020100000000000010000000000000000040002000800000000000004000800000000100000000000000000000000100000000000000000000080000000000000000000001000000000000000000000000100000000000000000000000000010000000000000000200000000000000000000000000000040000000001000000000000000000000000000000000","env_r2":[1894057299,3060960549,1643603180,221153925,4045721290,186868645,1832316515,379586349,2507733238,4135705401,1964841439,3233187006,3782709195,1833500145,3523652359,583503149,62162552,3434436707,62162552,583503149,3688482231,3688482231,3688482231,2448859217,2448859217,2449133478,1690632014,1690632014,2448859217,46483999,46483999,46483999,2448859217]},{"smiles":"CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1","fp_hex":"08000000000000000000000000000000000000000000000000000000000000800000000000000001000000020000002000000000000000000000000000000200000000000000000000000000000000000020800000000000001000000000000000000000000000000000000000101080000000000000008000000000000000000000000040000000001000000000000080009000800000000000000000000200000000000000000000000000080002000000000000004000080000000000008002000000000000000000000000000000001000000000002000020200000000000008000000000000000040000000000000000000000000000000000000000000","env_r2":[3882077462,689015101,3014227422,3834212775,2502752127,4289046755,1075446706,1075446706,1385455926,4039337685,1481346858,3889067902,965536355,1481346858,4039337685,2895999632,503074166,3493631859,3493631859,3493631859,2449133478,3736410568,2448859217,2448859217,1568358125,1568358125,2448859217,2448859217]}]}},"patterns":[["Anhydride","O=C-O-C=O"],["Imide","O=[#6]~[#7]~[#6]=O"],["Urea","[#7]~[#6](=O)~[#7]"],["Thiourea","[#7]~[#6](=S)~[#7]"],["Carbamate","[#7]~[#6](=O)~[#8;X2;H0]"],["Carbonate","[OX2H0]-C(=O)-[OX2H0]"],["Guanidine","N-C(=N)-N"],["Amidine","N-C=N"],["Carboxylic acid","C(=O)-[OX2H1]"],["Lactam","O=[#6]@[#7]"],["Lactone","O=[#6]@[#8;X2;H0]"],["Amide","O=C-[#7]"],["Thioamide","S=C-N"],["Ester","O=C-[OX2H0]"],["Thioester","O=C-[SX2H0]"],["Acyl halide","O=C-[F,Cl]"],["Aldehyde","[CH1]=O"],["Ketone","[$([C](-[#6])-[#6])]=O"],["Isocyanate","N=C=O"],["Isothiocyanate","N=C=S"],["Sulfonamide","N-S(=O)(=O)"],["Sulfonic acid","[OX2H1]-S(=O)(=O)"],["Sulfonyl halide","[F,Cl]-S(=O)(=O)"],["Sulfonate ester","[OX2H0]-S(=O)(=O)"],["Sulfone","[$(S(-[#6])-[#6])](=O)(=O)"],["Sulfoxide","[$([SX3](-[#6])-[#6])]=O"],["Disulfide","[SX2]-[SX2]"],["Thiol","[SX2H1]"],["Thioether","[$([SX2](-[#6])-[#6])]"],["Nitrile","C#N"],["Oxime","C=N-[OX2H1]"],["Hydrazone","C=N-N"],["Imine","C=N"],["Azo","N=N"],["Primary amine","[NX3H2;$([N]-[#6])]"],["Secondary amine","[NX3H1;$([N](-[#6])-[#6])]"],["Tertiary amine","[$([NX3](-[#6])(-[#6])-[#6])]"],["Phenol","[OX2H1;$([O]-c)]"],["Alcohol","[OX2H1;$([O]-[CX4])]"],["Enol","[OX2H1]-C=C"],["Epoxide","O1CC1"],["Methoxy","[OX2;$([O]-[#6;!H3]);!$([O]-C=[O,S])]-[CH3]"],["Ether","[$([OX2](-[#6])-[#6])]"],["Peroxide","[OX2]-[OX2]"],["Trifluoromethyl","F-C(-F)(-F)"],["Difluoromethyl","F-[CH1]-F"],["Fluoro","[F]"],["Chloro","[Cl]"],["Alkyne","C#C"],["Alkene","C=C"]],"rings":[["Benzene","c1ccccc1"],["Pyridine","n1ccccc1"],["Pyridazine","n1ncccc1"],["Pyrimidine","n1cnccc1"],["Pyrazine","n1ccncc1"],["Pyrrole","n1cccc1"],["Furan","o1cccc1"],["Thiophene","s1cccc1"],["Imidazole","n1cncc1"],["Pyrazole","n1nccc1"],["Oxazole","o1cncc1"],["Isoxazole","o1nccc1"],["Thiazole","s1cncc1"],["Isothiazole","s1nccc1"],["Triazole","n1nncc1"],["Triazole","n1ncnc1"]],"examples":[{"name":"diazepam","smiles":"CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1","level":"in-domain","max_sim":0.75},{"name":"sulfamethoxazole","smiles":"CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1","level":"in-domain","max_sim":0.551},{"name":"trimethoprim","smiles":"COC1=CC(CC2=CN=C(N)N=C2N)=CC(OC)=C1OC","level":"in-domain","max_sim":0.725},{"name":"flumazenil","smiles":"CCOC(=O)C1=C2CN(C)C(=O)C3=CC(F)=CC=C3N2C=N1","level":"in-domain","max_sim":0.796},{"name":"leflunomide","smiles":"CC1=C(C=NO1)C(=O)NC1=CC=C(C=C1)C(F)(F)F","level":"in-domain","max_sim":0.651},{"name":"mirtazapine","smiles":"CN1CCN2C(C1)C1=C(CC3=C2N=CC=C3)C=CC=C1","level":"in-domain","max_sim":0.604},{"name":"oxcarbazepine","smiles":"NC(=O)N1C2=CC=CC=C2C(=O)CC2=C1C=CC=C2","level":"in-domain","max_sim":1.0},{"name":"propranolol","smiles":"CC(C)NCC(O)COC1=C2C=CC=CC2=CC=C1","level":"borderline","max_sim":0.531},{"name":"letrozole","smiles":"N#CC1=CC=C(C=C1)C(N1C=NC=N1)C1=CC=C(C=C1)C#N","level":"borderline","max_sim":0.758},{"name":"fentanyl","smiles":"CCC(=O)N(C1CCN(CCC2=CC=CC=C2)CC1)C1=CC=CC=C1","level":"in-domain","max_sim":0.462},{"name":"aspirin (too small)","smiles":"CC(=O)Oc1ccccc1C(=O)O","level":"rejected","max_sim":null,"first_error":"Molecular weight 180.2 Da is outside the training range 250-350 Da."},{"name":"nifedipine (nitro group = charged atoms)","smiles":"COC(=O)C1=C(C)NC(C)=C(C1C1=C(C=CC=C1)[N+]([O-])=O)C(=O)OC","level":"rejected","max_sim":null,"first_error":"Formally charged atoms (N22(+1), O24(-1)). The training set has no charged atoms at all (n"},{"name":"bromazepam (Br not in training set)","smiles":"O=C1CN=C(c2ccccn2)c2cc(Br)ccc2N1","level":"rejected","max_sim":null,"first_error":"Element(s) Br not in the training set (allowed: H, C, N, O, F, S, Cl)."},{"name":"sodium salicylate (salt)","smiles":"O=C([O-])c1ccccc1O.[Na+]","level":"rejected","max_sim":null,"first_error":"2 disconnected fragments (salt or mixture). The training set has single molecules only; th"}],"radii":{"cosmo":{"H":1.3,"C":2.0,"N":1.83,"O":1.72,"F":1.72,"S":2.16,"Cl":2.05},"bondi":{"H":1.2,"C":1.7,"N":1.55,"O":1.52,"F":1.47,"S":1.8,"Cl":1.75}},"ball":{"H":0.22,"C":0.34,"N":0.33,"O":0.32,"F":0.3,"S":0.42,"Cl":0.4},"cpk":{"H":"#EDEDED","C":"#5A5A5A","N":"#2F55E6","O":"#E8342A","F":"#7BD148","S":"#E6C229","Cl":"#25C26E"},"factor":332.063330093,"debye":4.80320427,"provenance":{"software":"CHELSEA 0.1.0","software_author":"Umut Ozuguzel","model_revision":"b73c53986bb93233c28db603ab814e4d5f0161ed","paper_doi":"10.1038/s41597-026-08831-7","dataset_doi":"10.5281/zenodo.21709579"}};
+const spec={"blobs":{"engine":{"length":4756664,"sha256":"30d0ba2c72da2b2d7bfc401c88aa8413d163febfe4105c06aea9768777485eda"},"weights":{"length":6800080,"sha256":"5e047883981aef9ef25655e4b5eaf4e0a38ce1c518b40975be9eabe19d2ba8ad"},"reference":{"length":31562538,"sha256":"4290bfa36b7f7e2beea08e959b814b3887e8781f5a12a6ef96f3c7065d4b4e8b"},"smiles":{"length":4595554,"sha256":"6d9b6211b008e2ff08fbfce9c5d04976c05711ca08ee3314ee47ae42fbb58358"}},"stats":{"source":"DrugESP-149k training split (MOSES train minus 10% validation, seed 42), 120,742 molecules","hard_limits":{"mw_min":250.0,"mw_max":350.0,"heavy_min":13,"heavy_max":26,"atoms_min":15,"atoms_max":61,"elements":["H","C","N","O","F","S","Cl"],"formal_charges_allowed":false},"descriptor_range_train":{"mw":[250.106,349.88700000000017],"n_heavy":[13.0,26.0],"n_atoms_with_H":[15.0,61.0],"rotatable_bonds":[0.0,7.0],"rings":[0.0,7.0],"aromatic_rings":[0.0,5.0],"max_ring_size":[0.0,7.0],"hbd":[0.0,7.0],"hba":[1.0,11.0],"logp_crippen":[-3.851399999999997,5.5533000000000055],"tpsa":[3.24,179.48],"fraction_csp3":[0.0,1.0],"stereocenters":[0.0,12.0]},"soft_thresholds":{"sim_out":0.4,"sim_border":0.46,"sim_out_pct_test":1.0323791647114031,"sim_border_pct_test":4.565261111483542,"rare_env_count":5},"calibration":{"note":"SchNet errors vs DFT CHELPG on the held-out MOSES test split (14,917 molecules) using the dataset MMFF94 geometries","by_max_tanimoto":[{"lo":0,"hi":0.3,"n_test_mol":11,"mol_mae_mean":0.03984307482678613,"mol_mae_p90":0.07447429204273226},{"lo":0.3,"hi":0.35,"n_test_mol":34,"mol_mae_mean":0.033795146326375376,"mol_mae_p90":0.04129328844752389},{"lo":0.35,"hi":0.4,"n_test_mol":109,"mol_mae_mean":0.024336737157728897,"mol_mae_p90":0.031428014028970816},{"lo":0.4,"hi":0.45,"n_test_mol":401,"mol_mae_mean":0.021152286909962348,"mol_mae_p90":0.02907309830461608},{"lo":0.45,"hi":0.5,"n_test_mol":904,"mol_mae_mean":0.015970435137260933,"mol_mae_p90":0.026013453734865497},{"lo":0.5,"hi":0.6,"n_test_mol":4863,"mol_mae_mean":0.013603344394290529,"mol_mae_p90":0.022890156544893864},{"lo":0.6,"hi":0.7,"n_test_mol":5567,"mol_mae_mean":0.011321152720086372,"mol_mae_p90":0.019689738119222998},{"lo":0.7,"hi":1.0,"n_test_mol":3028,"mol_mae_mean":0.010876619887180703,"mol_mae_p90":0.019632054883202504}],"by_atom_r2_env_count":[{"label":"unseen","count_lo_exclusive":-1,"count_hi_inclusive":0,"n_test_atoms":2550,"atom_mae":0.056272144151884716},{"label":"1-4","count_lo_exclusive":0,"count_hi_inclusive":4,"n_test_atoms":6709,"atom_mae":0.03981139109395488},{"label":"5-20","count_lo_exclusive":4,"count_hi_inclusive":20,"n_test_atoms":17317,"atom_mae":0.030274871539899023},{"label":"21-100","count_lo_exclusive":20,"count_hi_inclusive":100,"n_test_atoms":44008,"atom_mae":0.023690184453485943},{"label":">100","count_lo_exclusive":100,"count_hi_inclusive":null,"n_test_atoms":525796,"atom_mae":0.010613978636514343}],"atom_unseen_r1_mae":0.08179161719030492,"n_atoms_unseen_r1":68},"test_metrics_dataset_geometry":{"split":"test (MOSES test, held out)","n_mol":14917,"n_atoms":596380,"MAE_e":0.012673469414612806,"RMSE_e":0.0278549619766216,"R":0.9960114256411775,"max_abs_err_e":2.866883984472275,"cpu_seconds":57.9,"MAE_H":0.005954032297892389,"MAE_C":0.020151306952044427,"MAE_N":0.01867339029515415,"MAE_O":0.008067048244227036,"MAE_F":0.005289577265923749,"MAE_S":0.01278030691684924,"MAE_Cl":0.005204759666248851,"mol_MAE_median_e":0.010517604340749631,"mol_MAE_p95_e":0.02668435110586122,"dipole_mag_MAE_D":0.2684229019718352,"dipole_vec_RMSE_D":0.6010160069896744,"dipole_mag_MAE_D_DFTchelpg_vs_DFT":1.791636828988526e-05},"rdkit_selfcheck":{"rdkit_version":"2026.09.1","molecules":[{"smiles":"O=C(NCc1ccncc1)N(Cc1ccccc1)Cc1ccco1","fp_hex":"00004000000000000000800010000000000000000000000044000000002000010000000000000000000000000000002104000000000000000000002000040010000000000000004000100000000000020020800000000000000000000000000000001000010000000000000000004000000000000000000000002000000000000000000000200000800000000000001080000000000100800000400000000000000000000000000000000000080000000000000000000020000000000002000000000000040000001000000000000000000000000000000000000220000000000000000000000000002040000000000402020000000000000000000000800000","env_r2":[2951068830,1079545422,3203606855,2693014400,2734943537,2841955068,2098097768,784585256,2098097768,2841955068,998315549,3083310321,378783258,548386637,62162552,3434436707,62162552,548386637,350380515,3597038059,4144129768,2367084896,773593461,1357125064,400044717,2756880952,2756880952,2448859217,3597353386,3597353386,2448859217,723759212,723759212,2448859217,46483999,46483999,46483999,2448859217,723759212,723759212,2448859217,46483999,2581762792]},{"smiles":"CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1","fp_hex":"00000000000000000000000000000000010000000400000000000080000000000000000000000020020000008000002004000000000000000000000000000000000000000000400000000000000080000020000000000000000008088000000400000002000080400010000000104000000000020100000000000010000000000000000040002000800000000000004000800000000100000000000000000000000100000000000000000000080000000000000000000001000000000000000000000000100000000000000000000000000010000000000000000200000000000000000000000000000040000000001000000000000000000000000000000000","env_r2":[1894057299,3060960549,1643603180,221153925,4045721290,186868645,1832316515,379586349,2507733238,4135705401,1964841439,3233187006,3782709195,1833500145,3523652359,583503149,62162552,3434436707,62162552,583503149,3688482231,3688482231,3688482231,2448859217,2448859217,2449133478,1690632014,1690632014,2448859217,46483999,46483999,46483999,2448859217]},{"smiles":"CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1","fp_hex":"08000000000000000000000000000000000000000000000000000000000000800000000000000001000000020000002000000000000000000000000000000200000000000000000000000000000000000020800000000000001000000000000000000000000000000000000000101080000000000000008000000000000000000000000040000000001000000000000080009000800000000000000000000200000000000000000000000000080002000000000000004000080000000000008002000000000000000000000000000000001000000000002000020200000000000008000000000000000040000000000000000000000000000000000000000000","env_r2":[3882077462,689015101,3014227422,3834212775,2502752127,4289046755,1075446706,1075446706,1385455926,4039337685,1481346858,3889067902,965536355,1481346858,4039337685,2895999632,503074166,3493631859,3493631859,3493631859,2449133478,3736410568,2448859217,2448859217,1568358125,1568358125,2448859217,2448859217]}]}},"patterns":[["Anhydride","O=C-O-C=O"],["Imide","O=[#6]~[#7]~[#6]=O"],["Urea","[#7]~[#6](=O)~[#7]"],["Thiourea","[#7]~[#6](=S)~[#7]"],["Carbamate","[#7]~[#6](=O)~[#8;X2;H0]"],["Carbonate","[OX2H0]-C(=O)-[OX2H0]"],["Guanidine","N-C(=N)-N"],["Amidine","N-C=N"],["Carboxylic acid","C(=O)-[OX2H1]"],["Lactam","O=[#6]@[#7]"],["Lactone","O=[#6]@[#8;X2;H0]"],["Amide","O=C-[#7]"],["Thioamide","S=C-N"],["Ester","O=C-[OX2H0]"],["Thioester","O=C-[SX2H0]"],["Acyl halide","O=C-[F,Cl]"],["Aldehyde","[CH1]=O"],["Ketone","[$([C](-[#6])-[#6])]=O"],["Isocyanate","N=C=O"],["Isothiocyanate","N=C=S"],["Sulfonamide","N-S(=O)(=O)"],["Sulfonic acid","[OX2H1]-S(=O)(=O)"],["Sulfonyl halide","[F,Cl]-S(=O)(=O)"],["Sulfonate ester","[OX2H0]-S(=O)(=O)"],["Sulfone","[$(S(-[#6])-[#6])](=O)(=O)"],["Sulfoxide","[$([SX3](-[#6])-[#6])]=O"],["Disulfide","[SX2]-[SX2]"],["Thiol","[SX2H1]"],["Thioether","[$([SX2](-[#6])-[#6])]"],["Nitrile","C#N"],["Oxime","C=N-[OX2H1]"],["Hydrazone","C=N-N"],["Imine","C=N"],["Azo","N=N"],["Primary amine","[NX3H2;$([N]-[#6])]"],["Secondary amine","[NX3H1;$([N](-[#6])-[#6])]"],["Tertiary amine","[$([NX3](-[#6])(-[#6])-[#6])]"],["Phenol","[OX2H1;$([O]-c)]"],["Alcohol","[OX2H1;$([O]-[CX4])]"],["Enol","[OX2H1]-C=C"],["Epoxide","O1CC1"],["Methoxy","[OX2;$([O]-[#6;!H3]);!$([O]-C=[O,S])]-[CH3]"],["Ether","[$([OX2](-[#6])-[#6])]"],["Peroxide","[OX2]-[OX2]"],["Trifluoromethyl","F-C(-F)(-F)"],["Difluoromethyl","F-[CH1]-F"],["Fluoro","[F]"],["Chloro","[Cl]"],["Alkyne","C#C"],["Alkene","C=C"]],"rings":[["Benzene","c1ccccc1"],["Pyridine","n1ccccc1"],["Pyridazine","n1ncccc1"],["Pyrimidine","n1cnccc1"],["Pyrazine","n1ccncc1"],["Pyrrole","n1cccc1"],["Furan","o1cccc1"],["Thiophene","s1cccc1"],["Imidazole","n1cncc1"],["Pyrazole","n1nccc1"],["Oxazole","o1cncc1"],["Isoxazole","o1nccc1"],["Thiazole","s1cncc1"],["Isothiazole","s1nccc1"],["Triazole","n1nncc1"],["Triazole","n1ncnc1"]],"examples":[{"name":"diazepam","smiles":"CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1","level":"in-domain","max_sim":0.75},{"name":"sulfamethoxazole","smiles":"CC1=CC(NS(=O)(=O)C2=CC=C(N)C=C2)=NO1","level":"in-domain","max_sim":0.551},{"name":"trimethoprim","smiles":"COC1=CC(CC2=CN=C(N)N=C2N)=CC(OC)=C1OC","level":"in-domain","max_sim":0.725},{"name":"flumazenil","smiles":"CCOC(=O)C1=C2CN(C)C(=O)C3=CC(F)=CC=C3N2C=N1","level":"in-domain","max_sim":0.796},{"name":"leflunomide","smiles":"CC1=C(C=NO1)C(=O)NC1=CC=C(C=C1)C(F)(F)F","level":"in-domain","max_sim":0.651},{"name":"mirtazapine","smiles":"CN1CCN2C(C1)C1=C(CC3=C2N=CC=C3)C=CC=C1","level":"in-domain","max_sim":0.604},{"name":"oxcarbazepine","smiles":"NC(=O)N1C2=CC=CC=C2C(=O)CC2=C1C=CC=C2","level":"in-domain","max_sim":1.0},{"name":"propranolol","smiles":"CC(C)NCC(O)COC1=C2C=CC=CC2=CC=C1","level":"borderline","max_sim":0.531},{"name":"letrozole","smiles":"N#CC1=CC=C(C=C1)C(N1C=NC=N1)C1=CC=C(C=C1)C#N","level":"borderline","max_sim":0.758},{"name":"fentanyl","smiles":"CCC(=O)N(C1CCN(CCC2=CC=CC=C2)CC1)C1=CC=CC=C1","level":"in-domain","max_sim":0.462},{"name":"aspirin (too small)","smiles":"CC(=O)Oc1ccccc1C(=O)O","level":"rejected","max_sim":null,"first_error":"Molecular weight 180.2 Da is outside the training range 250-350 Da."},{"name":"nifedipine (nitro group = charged atoms)","smiles":"COC(=O)C1=C(C)NC(C)=C(C1C1=C(C=CC=C1)[N+]([O-])=O)C(=O)OC","level":"rejected","max_sim":null,"first_error":"Formally charged atoms (N22(+1), O24(-1)). The training set has no charged atoms at all (n"},{"name":"bromazepam (Br not in training set)","smiles":"O=C1CN=C(c2ccccn2)c2cc(Br)ccc2N1","level":"rejected","max_sim":null,"first_error":"Element(s) Br not in the training set (allowed: H, C, N, O, F, S, Cl)."},{"name":"sodium salicylate (salt)","smiles":"O=C([O-])c1ccccc1O.[Na+]","level":"rejected","max_sim":null,"first_error":"2 disconnected fragments (salt or mixture). The training set has single molecules only; th"}],"radii":{"cosmo":{"H":1.3,"C":2.0,"N":1.83,"O":1.72,"F":1.72,"S":2.16,"Cl":2.05},"bondi":{"H":1.2,"C":1.7,"N":1.55,"O":1.52,"F":1.47,"S":1.8,"Cl":1.75}},"ball":{"H":0.22,"C":0.34,"N":0.33,"O":0.32,"F":0.3,"S":0.42,"Cl":0.4},"cpk":{"H":"#EDEDED","C":"#5A5A5A","N":"#2F55E6","O":"#E8342A","F":"#7BD148","S":"#E6C229","Cl":"#25C26E"},"factor":332.063330093,"debye":4.80320427,"provenance":{"software":"CHELSEA 0.1.0","software_author":"Umut Ozuguzel","model_revision":"b73c53986bb93233c28db603ab814e4d5f0161ed","paper_doi":"10.1038/s41597-026-08831-7","dataset_doi":"10.5281/zenodo.21709579"}};
 const $ = id=>document.getElementById(id);
 const views = Object.create(null);
 function mount(id, setup) {
@@ -243,6 +243,7 @@ function csv(rows) {
 function sdf(d) {
     const name=(d.name || d.canonical).replace(/[\x00-\x1F]/g,' ').replaceAll('$$$$','').slice(0,160);
     const props={...spec.provenance,canonical_smiles:d.canonical,domain_level:d.level,
+        ...(d.cid?{pubchem_cid:d.cid}:{}),
         model:'DrugESP-149k SchNet CHELPG (B3LYP/6-31G* target)',
         geometry:'RDKit ETKDGv3 (seed 42) + MMFF94',surface_radii:d.radii,
         Vmin_kcal_mol:d.extrema[0].value.toFixed(3),Vmax_kcal_mol:d.extrema[1].value.toFixed(3),
@@ -254,6 +255,7 @@ function sdf(d) {
 }
 function summary(d) {
     return {...spec.provenance,input_smiles:d.smiles,canonical_smiles:d.canonical,domain_level:d.level,
+        ...(d.cid?{pubchem_cid:d.cid,compound_name:d.name}:{}),
         domain_errors:[],domain_warnings:d.warnings,geometry_notes:d.notes,max_tanimoto_to_training:d.similarity,
         nearest_training_molecules:d.neighbors,species:d.species,coords_A:d.coords,chelpg_charges_e:d.q,
         n_conformers:d.chargesAll.length,display_conformer_index:d.best,mmff_energies_kcal_mol:d.energies,
@@ -342,6 +344,186 @@ function parseBatch(text) {
     if(!items.length) throw Error('No molecules were found in the list.');
     if(items.length>500) throw Error('Split your list into batches of up to 500 molecules.');
     return items;
+}
+// Shared by Pages and Gradio. Only submitting the dedicated name box contacts
+// PubChem. A POST keeps chemical punctuation and the query out of the URL.
+function mountNameSearch(element, onResolve, examples=[]) {
+    const input=element.querySelector('#compound-name');
+    const button=element.querySelector('.find-compound');
+    const status=element.querySelector('.compound-status');
+    const choices=element.querySelector('.compound-choices');
+    const help=element.querySelector('#compound-help');
+    const service='https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/';
+    let request=null, locked=false, nextRequest=0;
+
+    function tell(message='',error=false) {
+        status.textContent=message;
+        status.classList.toggle('lookup-error',error);
+        help.hidden=!!message;
+    }
+    function update() {
+        button.disabled=locked || !!request;
+        button.textContent=request?'Finding…':'Find & view';
+        element.setAttribute('aria-busy',String(!!request));
+        for(const btn of choices.querySelectorAll('button')) btn.disabled=locked || !btn.onclick;
+    }
+    function cancel(clearInput=false) {
+        request?.abort();
+        request=null;
+        choices.replaceChildren();
+        if(clearInput) input.value='';
+        tell();
+        update();
+    }
+    function sourceLink(cid) {
+        const a=document.createElement('a');
+        a.textContent='PubChem CID '+cid+' ↗';
+        a.href='https://pubchem.ncbi.nlm.nih.gov/compound/'+cid;
+        a.target='_blank';
+        a.rel='noopener noreferrer';
+        return a;
+    }
+    function select(record) {
+        cancel();
+        if(record.cid) {
+            // Only digits following an element symbol in a simple neutral
+            // formula are atom counts, not the magnitude of an ionic charge.
+            const formula=/^(?:[A-Z][a-z]?\d*)+$/.test(record.formula)
+                ?record.formula.replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]):record.formula;
+            tell(formula?formula+'  ·  ':' ');
+            status.append(sourceLink(record.cid));
+        } else tell('Using a built-in CHELSEA example.');
+        onResolve(record);
+    }
+    function showMatches(rows) {
+        const records=new Map();
+        for(const row of rows) {
+            const cid=row?.CID, smiles=row?.SMILES ?? row?.IsomericSMILES;
+            if(!Number.isSafeInteger(cid) || cid<=0 || typeof smiles!=='string' || !smiles ||
+               /[^\x21-\x7e]|\|/.test(smiles)) continue;
+            const name=typeof row.Title==='string' && row.Title.trim()?row.Title.trim():'CID '+cid;
+            const formula=typeof row.MolecularFormula==='string'?row.MolecularFormula:'';
+            records.set(cid,{cid,smiles,name,formula});
+        }
+        if(!records.size) return tell('No usable SMILES found. Try another name or paste a SMILES below.',true);
+        if(records.size===1 && rows.length===1) {
+            const record=records.values().next().value;
+            if(record.smiles.length<=512) return select(record);
+        }
+        tell(rows.length>1?'Several matches. Choose the intended structure.':'This SMILES exceeds the 512-character limit.',rows.length===1);
+        for(const record of records.values()) {
+            const item=document.createElement('div'), choose=document.createElement('button');
+            const code=document.createElement('code');
+            item.append(sourceLink(record.cid));
+            choose.type='button';
+            choose.textContent=record.name+(record.formula?' · '+record.formula:'');
+            code.textContent=record.smiles;
+            choose.append(code);
+            if(record.smiles.length>512) {
+                choose.disabled=true;
+                choose.append('Too long to display');
+            } else choose.onclick=()=>select(record);
+            item.append(choose);
+            choices.append(item);
+        }
+    }
+    async function submit() {
+        if(locked || request) return;
+        cancel();
+        const term=input.value.trim().replace(/\s+/g,' ');
+        if(!term || term.length>300) {
+            tell('Enter a molecule name of up to 300 characters.',true);
+            input.focus();
+            return;
+        }
+        const cid=/^CID\s*:?\s*([1-9]\d{0,9})$/i.exec(term);
+        const type=cid?'cid':'name';
+        const controller=request=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),15000);
+        tell('Searching PubChem…');
+        update();
+        try {
+            // Even repeated key submissions stay below the service's rate limit.
+            const delay=nextRequest-Date.now();
+            if(delay>0) await new Promise(resolve=>setTimeout(resolve,delay));
+            if(controller!==request) return;
+            nextRequest=Date.now()+300;
+            const response=await fetch(service+type+'/property/Title,SMILES,MolecularFormula/JSON',{
+                method:'POST',body:new URLSearchParams({[type]:cid?cid[1]:term}),
+                signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'
+            });
+            if(controller!==request) return;
+            if(response.status===404 || response.status===400) {
+                tell('No match. The current molecule is unchanged. Check the name or try a PubChem CID.',true);
+                return;
+            }
+            if(!response.ok) throw Error();
+            const rows=(await response.json())?.PropertyTable?.Properties;
+            if(controller!==request) return;
+            if(!Array.isArray(rows)) throw Error();
+            showMatches(rows);
+        } catch {
+            if(controller!==request) return;
+            // Use only an exact built-in name if the service is unreachable.
+            const known=examples.find(e=>e.name.split(' (')[0].toLowerCase()===term.toLowerCase());
+            if(known) {
+                const name=known.name.split(' (')[0];
+                select({name:name.charAt(0).toUpperCase()+name.slice(1),smiles:known.smiles});
+            } else tell('PubChem is unavailable. Try again, choose an example or paste a SMILES below.',true);
+        } finally {
+            clearTimeout(timeout);
+            if(controller===request) { request=null; update(); }
+        }
+    }
+    button.onclick=submit;
+    input.oninput=()=>cancel();
+    input.onkeydown=e=>{
+        if(e.key==='Enter' && !e.isComposing) {
+            e.preventDefault();
+            e.stopPropagation();
+            if(!e.repeat) submit();
+        }
+    };
+    return {
+        cancel,
+        get pending() { return !!request || !!choices.childElementCount; },
+        interrupt() {
+            if(this.pending) cancel();
+        },
+        setBusy(value) {
+            locked=value;
+            input.disabled=locked;
+            update();
+        }
+    };
+}
+
+function mountLocalSearch(element, trigger, examples) {
+    const workspace=element.closest('#workspace') || document;
+    const input=element.querySelector('#compound-name');
+    const search=mountNameSearch(element,record=>{
+        search.setBusy(true);
+        workspace.querySelector('#batch-rows [aria-pressed=true]')?.setAttribute('aria-pressed','false');
+        trigger('click',{...record,cid:record.cid ?? null});
+    },examples);
+    input.addEventListener('lookup-finished',()=>{
+        search.setBusy(false);
+        if(matchMedia('(max-width:850px)').matches)
+            workspace.querySelector('#viewer')?.scrollIntoView({block:'start'});
+    });
+    // Gradio owns the other fields. A manual edit or change of input mode
+    // must take precedence over a delayed response from the directory.
+    workspace.addEventListener('input',event=>{
+        if(event.target.closest('#query')) search.cancel(true);
+    });
+    workspace.addEventListener('click',event=>{
+        if(event.target.closest('#examples,#batch-rows,#batch-actions button')) search.cancel(true);
+        if(event.target.closest('#predict,#input-tabs [role=tab]')) search.interrupt();
+    });
+    workspace.addEventListener('keydown',event=>{
+        if(event.key==='Enter' && event.target.closest('#query')) search.interrupt();
+        if(event.target.closest('#examples')) search.cancel(true);
+    });
 }
 mount('gl',function(element,props,watch){
 // Each Gradio view runs in its own scope and may mount on first use.
@@ -534,7 +716,9 @@ void main() {
             }
         }
     }
-    if (shell < -1e3) { pixel = vec4(background,1.); return; }
+    // A structure-only drawing has no ESP shell. A pixel outside the atom
+    // spheres can still lie on a bond between them.
+    if (opacity>0. && shell < -1e3) { pixel = vec4(background,1.); return; }
     if (molecule) {
         // Front root of a cylinder along the 3D bond, clipped at the atom centers.
         for (int i=0; i<m; i++) {
@@ -580,6 +764,31 @@ const canvas = find('.gl-model'), overlay = find('.gl-notes'), ctx = overlay.get
 const status = find('.gl-status'), tip = find('.map-pop');
 const fields = root.querySelectorAll('.atom-info strong');
 const action = key => find('[data-action="' + key + '"]');
+const normalHint = find('.gl-hint').textContent, normalLabel = canvas.getAttribute('aria-label');
+// A preview has coordinates and element colors only. Keep it entirely
+// outside the charge, ESP and atom-selection paths.
+function previewScene(data) {
+    const {coords=[],species=[],bonds=[]}=data.geometry || {};
+    const center=[0,1,2].map(j=>coords.reduce((s,p)=>s+p[j],0)/(coords.length || 1));
+    const colors={H:[232,230,218],C:[75,77,83],N:[57,97,206],O:[211,58,53],F:[117,189,104],
+        Cl:[49,167,73],S:[226,180,40],P:[233,131,44],Br:[153,57,35],I:[126,74,167],
+        B:[228,155,151],Si:[203,165,115]};
+    const atoms=species.map((symbol,i)=>({
+        p:coords[i].map((x,j)=>x-center[j]),symbol,type:symbol,color:colors[symbol] || [140,136,130],
+        ball:symbol==='H' ? .24 : symbol==='C' ? .38 : .4, r:0
+    }));
+    return {...data,atoms,bonds,axes:[[1,0,0],[0,1,0],[0,0,1]],molecule:true,limit:1,factor:0};
+}
+function previewMode(drawing) {
+    root.classList.toggle('drawing-only',drawing);
+    find('.structure-image').hidden=!drawing;
+    action('geometry').setAttribute('aria-pressed',String(!drawing));
+    action('drawing').setAttribute('aria-pressed',String(drawing));
+    clearHover();
+    if(!drawing) redraw();
+}
+action('geometry').onclick=()=>previewMode(false);
+action('drawing').onclick=()=>previewMode(true);
 const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, preserveDrawingBuffer:true, depth:false});
 const dot = (a,b) => a.reduce((s,v,j)=>s+v*b[j],0);
 const plus = (a,b,t) => a.map((v,j)=>v + t*b[j]);
@@ -635,7 +844,7 @@ function renderModel() {
     gl.uniform4fv(u.spheres,points.flatMap((p,i)=>[...p,model.atoms[i].r]));
     gl.uniform4fv(u.balls,model.atoms.flatMap(a=>[...a.color.map(x=>x/255),a.ball]));
     const q = new Float32Array(64), edges = new Int32Array(192);
-    q.set(model.atoms.map(a=>a.q));
+    if(!model.preview) q.set(model.atoms.map(a=>a.q));
     edges.set(model.bonds.flat());
     gl.uniform4fv(u.charge,q);
     gl.uniform4iv(u.edges,edges);
@@ -845,8 +1054,8 @@ function inspect(e,pick=false) {
     const label=labelHits.find(([px,py,w])=>Math.abs(px-x)<=w/2 && Math.abs(py-y)<=10);
     if(label) atom=label[3];
     if(atom>=0) {
-        if(pick && !picks.toggle(atom)) return;
-        const a=model.atoms[atom], [px,py]=screen(points[atom]), q=signed(a.q)+' e';
+        if(pick && !model.preview && !picks.toggle(atom)) return;
+        const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
         if(fields[1].textContent!==String(atom)) {
             fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
             root.classList.add('inspecting');
@@ -855,7 +1064,7 @@ function inspect(e,pick=false) {
             highlight.style.width=highlight.style.height=(r*2+6)+'px';
             highlight.hidden=selected.has(atom);
             tip.hidden=true;
-            if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q);
+            if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
         }
     } else {
         clearHover();
@@ -920,6 +1129,10 @@ function redraw() {
 function toolbar() {
     const ready=!!model?.atoms.length && !error;
     for(const btn of root.querySelectorAll('button')) btn.disabled=!ready;
+    if(model?.preview) {
+        find('.structure-modes').hidden=!ready;
+        if(!ready) previewMode(true);
+    }
     action('surface').textContent=surface?'Hide ESP surface':'Show ESP surface';
     action('labels').textContent=picks.all?'Hide all charges':'Show all charges';
     action('numbers').textContent=picks.mode==='numbers'?'Atom types':'Atom numbers';
@@ -950,13 +1163,31 @@ function reset() {
     redraw();
 }
 function update() {
-    const data=JSON.parse(props.value || '{"atoms":[]}');
+    let data=JSON.parse(props.value || '{"atoms":[]}');
+    const preview=!!data.preview, image=find('.structure-image');
+    root.classList.toggle('only-structure',preview);
+    find('.structure-header').hidden=!preview;
+    image.hidden=!preview;
+    find('.gl-hint').textContent=preview?'Drag to rotate · Illustrative RDKit conformer':normalHint;
+    canvas.setAttribute('aria-label',preview?'3D structure preview. Drag or use arrow keys to rotate.':normalLabel);
+    if(preview) {
+        data=previewScene(data);
+        find('.structure-title strong').textContent=data.name;
+        find('.structure-reason').textContent=data.reason;
+        image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.svg);
+        image.alt='2D structure of '+data.name;
+        previewMode(!data.atoms.length || !!error);
+    } else {
+        image.removeAttribute('src');
+        root.classList.remove('drawing-only');
+    }
     const changed=data.selectionKey!==model?.selectionKey;
     const pose=changed || !!model?.dipole!==!!data.dipole;
     model=data;
     clearHover(); drag=null;
-    if(changed || !data.molecule) surface=true;
-    picks.bind('3d',data.selectionKey || null,syncScene,find('.charge-sum'),data.atoms);
+    if(preview) surface=false;
+    else if(changed || !data.molecule) surface=true;
+    picks.bind('3d',data.selectionKey || null,syncScene,find('.charge-sum'),preview?[]:data.atoms);
     picks.setTable(data.selectionKey || null,data.table || null);
     if(!data.atoms.length || error) return;
     arrow=null;
@@ -983,9 +1214,10 @@ function save() {
     const pen=out.getContext('2d');
     pen.drawImage(canvas,0,0); pen.drawImage(overlay,0,0);
     const link=document.createElement('a');
-    link.download='CHELPG-3D.png'; link.href=out.toDataURL('image/png'); link.click();
+    link.download=model.preview?'CHELSEA-structure.png':'CHELPG-3D.png';
+    link.href=out.toDataURL('image/png'); link.click();
 }
-action('surface').onclick=()=>{ surface=!surface; toolbar(); redraw(); };
+action('surface').onclick=()=>{ if(!model.preview) { surface=!surface; toolbar(); redraw(); } };
 action('labels').onclick=()=>picks.toggleAll();
 action('numbers').onclick=()=>picks.toggleNames();
 action('select').onclick=()=>picks.selectAll();
@@ -1885,9 +2117,23 @@ bindGroups();
 });
 let current=null, worker=null, ready=false, busy=false, batchActive=false, serial=0;
 let rows=[], total=0, previewIndex=-1, autoExample=true;
+let resolved=null;
 const titleCase=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const exampleFor=s=>spec.examples.find(ex=>ex.smiles===s);
+const lookup=mountNameSearch($('lookup'),record=>{
+    resolved=record;
+    $('smiles').value=record.smiles;
+    $('examples').value='';
+    autoExample=false;
+    switchTab($('tab-surface'));
+    if(ready) predict();
+},spec.examples);
+function resetName() {
+    resolved=null;
+    lookup.cancel(true);
+}
 function switchTab(button) {
+    if(button.id==='tab-batch') lookup.interrupt();
     for (const tab of button.parentElement.querySelectorAll('[role="tab"]')) {
         const active=tab===button;
         tab.setAttribute('aria-selected',String(active));
@@ -1913,11 +2159,13 @@ if(location.hash==='#about') $('about').open=true;
 for(const item of spec.examples) $('examples').add(new Option(titleCase(item.name),item.smiles));
 $('examples').value=$('smiles').value;
 $('examples').onchange=()=>{
+    resetName();
     $('smiles').value=$('examples').value;
     if(!$('smiles').value) $('smiles').focus();
     message('');
 };
 $('smiles').oninput=()=>{
+    resetName();
     $('examples').value=exampleFor($('smiles').value.trim())?.smiles || '';
     message('');
 };
@@ -1953,6 +2201,7 @@ function message(text,error=false) {
 }
 function setBusy(value,isBatch=false) {
     busy=value;
+    lookup.setBusy(busy);
     batchActive=value && isBatch;
     for(const id of ['predict','run']) $(id).disabled=!ready || busy;
     $('predict').textContent=busy && !isBatch?'Predicting…':'Predict charges & ESP';
@@ -1991,7 +2240,10 @@ function fail(text, fatal=false) {
 $('retry').onclick=()=>location.reload();
 function predict() {
     if(!ready || busy) return;
-    const smiles=$('smiles').value.trim(), name=titleCase(exampleFor(smiles)?.name||'Prediction');
+    lookup.interrupt();
+    const smiles=$('smiles').value.trim();
+    const match=resolved?.smiles===smiles?resolved:null;
+    const name=match?.name || titleCase(exampleFor(smiles)?.name||'Prediction');
     const nconf=Number($('nconf').value);
     if(!Number.isInteger(nconf) || nconf<1 || nconf>50) {
         $('nconf').closest('details').open=true;
@@ -2002,11 +2254,13 @@ function predict() {
     setBusy(true);
     message('');
     resetDisplay('Predicting charges & ESP',nconf>1?'Optimizing up to '+nconf+' conformers':'Generating the 3D structure');
-    worker.postMessage({type:'predict',item:{smiles,name},settings:{nconf,spacing:+$('grid').value,radii:$('radii').value}});
+    worker.postMessage({type:'predict',item:{smiles,name,lookup:!!match,cid:match?.cid},
+        settings:{nconf,spacing:+$('grid').value,radii:$('radii').value}});
 }
 $('predict').onclick=predict;
 $('run').onclick=()=>{
     if(!ready || busy) return;
+    lookup.interrupt();
     let items;
     try {items=parseBatch($('list').value);} catch(e) {message(e.message,true);return;}
     total=items.length; rows=[]; previewIndex=-1;
@@ -2118,6 +2372,14 @@ function showResult(d,index) {
     if(!autoExample && matchMedia('(max-width:850px)').matches) $('viewer').scrollIntoView({block:'start'});
     autoExample=false;
 }
+function showPreview({drawing,name,reason}) {
+    selectRow(null);
+    switchTab($('tab-surface'));
+    $('wait').hidden=true;
+    $('views').hidden=false;
+    views.gl(JSON.stringify({...drawing,name,reason,preview:true,selectionKey:'preview-'+(++serial)}));
+    if(matchMedia('(max-width:850px)').matches) $('viewer').scrollIntoView({block:'start'});
+}
 for(const id of ['dipole','molecule','charge-colors','dark','opacity','auto','limit']) {
     $(id).oninput=()=>{
         $('limit').disabled=$('auto').checked;
@@ -2133,10 +2395,12 @@ function receive({data}) {
         if(data.type==='ready') {
             ready=true;
             setBusy(false);
-            if(!$('single').hidden && $('smiles').value===spec.examples[0].smiles) predict();
-            else resetDisplay('Ready to predict','Run a prediction to see the molecule.',false);
+            if(!$('single').hidden && !lookup.pending && (resolved ||
+               (!$('compound-name').value && $('smiles').value===spec.examples[0].smiles))) predict();
+            else resetDisplay('Ready to predict','Search by name, paste a SMILES or choose an example.',false);
         }
         if(data.type==='row') addRow(data.row);
+        if(data.type==='preview') { showPreview(data); setBusy(false); }
         if(data.type==='result') {
             showResult(data.d,data.index);
             if(!batchActive) setBusy(false);

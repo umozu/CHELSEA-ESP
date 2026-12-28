@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en" data-build="c4c7242bf4a6">
+<html lang="en" data-build="4274f8595d1e">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8ef">
-  <meta name="description" content="Predict CHELPG charges and explore electrostatic surfaces, dipoles and functional groups from SMILES. Runs in your browser.">
+  <meta name="description" content="Search by molecule name or enter SMILES to predict CHELPG charges and explore electrostatic surfaces, dipoles and functional groups in your browser.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; form-action 'none'; base-uri 'none'; object-src 'none'">
   <title>CHELSEA · Surface Electrostatics Analyzer</title>
   <link rel="icon" href="chelsea.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=c4c7242bf4a6">
-  <script src="app.js?v=c4c7242bf4a6" defer></script>
+  <link rel="stylesheet" href="style.css?v=4274f8595d1e">
+  <script src="app.js?v=4274f8595d1e" defer></script>
 </head>
 <body>
 <div class="gradio-container">
@@ -35,8 +35,18 @@
             <button role="tab" id="tab-batch" aria-controls="batch" aria-selected="false" tabindex="-1">Batch</button>
           </div>
           <div id="single" role="tabpanel" aria-labelledby="tab-single">
+            <div id="lookup"><div class="compound-search" role="search" aria-label="Find a molecule">
+  <label for="compound-name">Molecule name</label>
+  <div class="compound-entry">
+    <input type="search" id="compound-name" aria-describedby="compound-help" placeholder="e.g. lorazepam" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+    <button type="button" class="find-compound">Find &amp; view</button>
+  </div>
+  <div id="compound-help">Name searches go to PubChem.</div>
+  <div class="compound-status" role="status" aria-live="polite"></div>
+  <div class="compound-choices"></div>
+</div></div>
             <label for="examples">Example molecule</label>
-            <select id="examples"><option value="">Custom molecule</option></select>
+            <select id="examples"><option value="">Choose an example</option></select>
             <label for="smiles">SMILES</label>
             <textarea id="smiles" rows="2" maxlength="512" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="Paste a single SMILES string">CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1</textarea>
             <details class="fold">
@@ -95,6 +105,18 @@
         </div>
         <div role="tabpanel" id="surface" aria-labelledby="tab-surface">
           <div id="gl"><section class="viewer3d">
+  <div class="structure-header" hidden>
+    <div class="structure-title">
+      <strong></strong>
+      <div class="structure-modes" role="group" aria-label="Structure preview">
+        <button type="button" data-action="geometry">3D</button>
+        <button type="button" data-action="drawing">2D</button>
+      </div>
+    </div>
+    <p><b>Structure only</b> · No CHELPG charges or ESP</p>
+    <p class="structure-reason"></p>
+  </div>
+  <img class="structure-image" alt="2D molecular structure" hidden>
   <div class="map-tools">
     <button type="button" data-action="surface">Hide ESP surface</button>
     <button type="button" data-action="labels">Show all charges</button>
@@ -202,7 +224,8 @@
         <p>Umut Ozuguzel (2026). <a href="https://github.com/umozu/CHELSEA-ESP#how-to-cite" target="_blank" rel="noopener">CHELSEA, version 0.1.0</a>.</p>
         <p>Taradutt Pattnaik, Pamir Alpay and Umut Ozuguzel (2026). <a href="https://doi.org/10.5281/zenodo.21709579" target="_blank" rel="noopener">DrugESP v2.0</a>, Zenodo. Data licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
         <h2>In your browser</h2>
-        <p>Your SMILES and batch files stay on this device. The page loads the model, training reference and software from GitHub Pages. Calculations run on your CPU. The 3D view uses WebGL 2.</p>
+        <p>Find &amp; view sends the name or CID you submit to <a href="https://pubchem.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubChem</a>. Check the linked compound and SMILES for the intended stereochemistry and salt form. Structures outside the prediction limits can still be previewed.</p>
+        <p>For private structures, use the SMILES or Batch input. These stay on your device. The page loads the model, training reference and software from GitHub Pages. Calculations run on your CPU. The 3D view uses WebGL 2.</p>
         <p><a href="https://github.com/umozu/CHELSEA-ESP/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Attributions</a> · <a href="RUNTIME-LICENSES.txt" target="_blank" rel="noopener">Browser licenses</a></p>
       </div>
     </div>
