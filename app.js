@@ -559,6 +559,7 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
+    let current = null, source = null, comparing = false;
     let charges = [];
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
@@ -597,7 +598,8 @@ function createAtomSelection() {
         }
     }
     function notify(reason) {
-        if (reason !== 'preview') {
+        if (reason !== 'preview' && reason !== 'hover') {
+            current = source = null;
             updateSums();
             refreshGroups?.(key);
         }
@@ -607,6 +609,28 @@ function createAtomSelection() {
     }
     return {
         selected, preview,
+        get current() { return current; },
+        get source() { return source; },
+        get comparing() { return comparing; },
+        // Only the owner can end an inspection. A delayed blur or pointerout
+        // from another view must not erase the new highlight.
+        inspect(view, i) {
+            if (listeners.get(view)?.key !== key || !Number.isInteger(i) || i < 0 || i >= charges.length) return;
+            if (source === view && current === i) return;
+            source = view;
+            current = i;
+            notify('hover');
+        },
+        leave(view) {
+            if (current === null || (view && view !== source)) return;
+            current = source = null;
+            notify('hover');
+        },
+        compare(active) {
+            if (comparing === active) return;
+            comparing = active;
+            notify('layout');
+        },
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
@@ -631,6 +655,7 @@ function createAtomSelection() {
         // the actual selection, charge totals or the checked state of a card.
         previewGroup(indices = []) {
             if (!indices.length && !preview.size) return;
+            if (indices.length) this.leave();
             preview.clear();
             for (const i of indices) {
                 if (Number.isInteger(i) && i >= 0 && i < charges.length) preview.add(i);
@@ -737,6 +762,50 @@ function bindAtomLabels(control) {
     }
     control.onchange = () => picks.setLabelMode(control.value);
     return control;
+}
+
+// In the small Atoms panels, leave the molecule readable. Look around the
+// highlighted disc for the closest free space, in CSS pixels in either view.
+function placeTableCharge(pop, id, discs, rotatable=false) {
+    if(!pop.offsetParent) return;
+    const {clientWidth:width, clientHeight:height}=pop.offsetParent;
+    const w=pop.offsetWidth, h=pop.offsetHeight;
+    const [cx,cy,r]=discs[id];
+    let best=Infinity, position;
+    function consider(left,top) {
+        const x=Math.max(3,Math.min(left,width-w-3)), y=Math.max(3,Math.min(top,height-h-3));
+        const dx=Math.max(x-cx,Math.min(0,x+w-cx)), dy=Math.max(y-cy,Math.min(0,y+h-cy));
+        const distance=Math.hypot(dx,dy);
+        if(distance<r+5 || distance>=best) return;
+        let cost=distance+Math.abs(x+w/2-cx)*.1+Math.abs(y+h/2-cy)*.04;
+        if(x<39 && y<29) cost+=200; // view badge
+        if(rotatable && x+w>width-85 && y+h>height-22) cost+=200;
+        for(const [u,v,b] of discs) {
+            if(u+b+2>x && u-b-2<x+w && v+b+2>y && v-b-2<y+h) cost+=500;
+            const t=((u-cx)*dx+(v-cy)*dy)/(distance*distance);
+            if(t>0 && t<1 && Math.hypot(u-cx-dx*t,v-cy-dy*t)<b+1) cost+=35;
+        }
+        if(cost<best) {
+            best=cost;
+            position={x,y,dx,dy,distance};
+        }
+    }
+    for(let gap=r+8;gap<Math.min(best,Math.max(width,height));gap+=8) {
+        for(const shift of [.5,.25,.75,.08,.92]) {
+            consider(cx-w*shift,cy-gap-h);
+            consider(cx-w*shift,cy+gap);
+            consider(cx+gap,cy-h*shift);
+            consider(cx-gap-w,cy-h*shift);
+        }
+    }
+    if(!position) return;
+    const {x,y,dx,dy,distance}=position;
+    pop.style.left=x+'px';
+    pop.style.top=y+'px';
+    pop.style.setProperty('--stem-x',cx+dx-x-1+'px');
+    pop.style.setProperty('--stem-y',cy+dy-y-2+'px');
+    pop.style.setProperty('--stem-length',Math.max(0,distance-r-3)+'px');
+    pop.style.setProperty('--stem-angle',Math.atan2(-dy,-dx)+'rad');
 }
 // Orthographic camera, +z toward the viewer. Distances are in angstroms.
 // Solve the front intersection analytically. One composite per pixel avoids
@@ -877,6 +946,10 @@ const rotate = p => basis.map(axis => dot(axis,p));
 const screen = p => [cx+p[0]*scale, cy-p[1]*scale];
 let model, basis, points, arrow, uniforms, width, height, cx, cy, scale, ratio;
 let surface=true, zoom=1, drag=null, request=0, panX=0, panY=0;
+// The Atoms tab reuses this camera and canvas. Fit a bare molecule there
+// without changing the surface, charge visibility, zoom or pan controls.
+const showSurface=()=>surface && !picks.comparing;
+const showBalls=()=>picks.comparing || model.molecule;
 const selected=picks.selected;
 const labelHits=[], chargeLinks=new Map(), occupied=[], offsets=new Map();
 let error = '';
@@ -914,9 +987,9 @@ function renderModel() {
     gl.uniform3fv(u.background,bg);
     gl.uniform2f(u.origin,cx*ratio,canvas.height-cy*ratio);
     gl.uniform1f(u.scale,scale*ratio);
-    gl.uniform1f(u.opacity,surface ? model.opacity : 0);
+    gl.uniform1f(u.opacity,showSurface() ? model.opacity : 0);
     gl.uniform1f(u.factor,model.factor/model.limit);
-    gl.uniform1i(u.molecule,model.molecule);
+    gl.uniform1i(u.molecule,showBalls());
     gl.uniform1i(u.n,points.length);
     gl.uniform1i(u.m,model.bonds.length);
     gl.uniform4fv(u.spheres,points.flatMap((p,i)=>[...p,model.atoms[i].r]));
@@ -928,7 +1001,7 @@ function renderModel() {
     gl.uniform4iv(u.edges,edges);
     // Limit the shader to the projected bounds, especially for long, thin structures.
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
-    const r=Math.max(...model.atoms.map(a=>surface?a.r:a.ball))+.05;
+    const r=Math.max(...model.atoms.map(a=>showSurface()?a.r:a.ball))+.05;
     const x=(cx+(Math.min(...xs)-r)*scale)*ratio;
     const y=canvas.height-(cy-(Math.min(...ys)-r)*scale)*ratio;
     gl.enable(gl.SCISSOR_TEST);
@@ -955,6 +1028,21 @@ function crossesLabel(ax,ay,bx,by,x,y,w) {
     return Math.abs(2*x-ax-bx)<Math.abs(dx)+w && Math.abs(2*y-ay-by)<Math.abs(dy)+20 &&
         Math.abs((x-ax)*dy-(y-ay)*dx)<Math.abs(dy)*w/2+Math.abs(dx)*10;
 }
+function drawRings(centers) {
+    if(!showBalls()) return;
+    centers.forEach((p,i)=>{
+        const atom=model.atoms[i], r=atom.ball*scale;
+        if(atom.flagged) {
+            ctx.strokeStyle='#d62a98'; ctx.lineWidth=2; ctx.beginPath();
+            ctx.arc(...p,r+2,0,2*Math.PI); ctx.stroke();
+        }
+        if(selected.has(i)) {
+            ctx.beginPath(); ctx.arc(...p,r+(picks.comparing?2:4),0,2*Math.PI);
+            ctx.strokeStyle='#735113'; ctx.lineWidth=picks.comparing?3:5; ctx.stroke();
+            ctx.strokeStyle='#ffda51'; ctx.lineWidth=picks.comparing?2:3; ctx.stroke();
+        }
+    });
+}
 function notes() {
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.clearRect(0,0,width,height);
@@ -967,6 +1055,7 @@ function notes() {
     const tags=[], leaders=[], onBall=[], displaced=new Set();
     labelHits.length=occupied.length=0;
     chargeLinks.clear();
+    if(picks.comparing) return drawRings(centers);
     // Keep the dipole arrowhead clear of all labels at any camera angle.
     if(arrow) occupied.push([...screen(rotate(arrow[1])),32]);
     // Project the anchors with the molecule, then draw upright in screen space.
@@ -1073,18 +1162,7 @@ function notes() {
         }
         callout(b,14,'μ '+Math.hypot(...model.dipole).toFixed(2)+' D',color,bg,75);
     } else if(model.dipole) chip(59,20,'μ < 0.005 D',ink,bg,100);
-    if(model.molecule) centers.forEach((p,i)=>{
-        const atom=model.atoms[i], r=atom.ball*scale;
-        if(atom.flagged) {
-            ctx.strokeStyle='#d62a98'; ctx.lineWidth=2; ctx.beginPath();
-            ctx.arc(...p,r+2,0,2*Math.PI); ctx.stroke();
-        }
-        if(selected.has(i)) {
-            ctx.beginPath(); ctx.arc(...p,r+4,0,2*Math.PI);
-            ctx.strokeStyle='#735113'; ctx.lineWidth=5; ctx.stroke();
-            ctx.strokeStyle='#ffda51'; ctx.lineWidth=3; ctx.stroke();
-        }
-    });
+    drawRings(centers);
     // Place the pinned charges first. A crowded atom gets one combined label.
     if(model.molecule) for(const i of new Set([...selected,...centers.keys()])) {
         if(!picks.visible(i) && !displaced.has(i)) continue;
@@ -1164,6 +1242,24 @@ function popup(x,y,text) {
     tip.style.left=clamp(x-tip.offsetWidth/2,3,width-tip.offsetWidth-3)+'px';
     tip.style.top=clamp(y-tip.offsetHeight-6,3,height-tip.offsetHeight-3)+'px';
 }
+function showAtom(atom) {
+    if(atom===null || error || !model?.atoms[atom] || !points?.[atom] || !frame.clientWidth) return clearHover();
+    const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
+    fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
+    root.classList.add('inspecting');
+    const r=a.ball*scale;
+    highlightPair(atom,px,py,r);
+    tip.hidden=true;
+    if(picks.comparing) {
+        tip.textContent=a.symbol+atom+'  '+q;
+        tip.hidden=false;
+        placeTableCharge(tip,atom,points.map((p,i)=>[...screen(p),model.atoms[i].ball*scale]),true);
+    } else if(!chargeLinks.has(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
+}
+function endInspection() {
+    picks.leave('3d');
+    if(picks.current===null) clearHover();
+}
 function inspect(e,pick=false) {
     if(!model?.atoms.length || error || drag || request || !points) return;
     const rect=canvas.getBoundingClientRect();
@@ -1174,7 +1270,7 @@ function inspect(e,pick=false) {
     points.forEach(([a,b,c],i)=>{
         const d2=(u-a)**2+(v-b)**2, {r,ball}=model.atoms[i];
         if(d2<=r*r) shell=Math.max(shell,c+Math.sqrt(r*r-d2));
-        if(model.molecule && d2<=ball*ball) {
+        if(showBalls() && d2<=ball*ball) {
             const z=c+Math.sqrt(ball*ball-d2);
             if(z>front) { front=z; atom=i; }
         }
@@ -1196,18 +1292,11 @@ function inspect(e,pick=false) {
     else if(atom<0) atom=connectorAt(x,y);
     if(atom>=0) {
         if(pick && !model.preview && !picks.toggle(atom)) return;
-        const a=model.atoms[atom], [px,py]=screen(points[atom]), q=model.preview?'':signed(a.q)+' e';
-        if(fields[1].textContent!==String(atom)) {
-            fields[0].textContent=a.type; fields[1].textContent=atom; fields[2].textContent=q;
-            root.classList.add('inspecting');
-            const r=a.ball*scale;
-            highlightPair(atom,px,py,r);
-            tip.hidden=true;
-            if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
-        }
+        if(model.preview) showAtom(atom);
+        else picks.inspect('3d',atom);
     } else {
-        clearHover();
-        if(surface && Number.isFinite(shell)) {
+        endInspection();
+        if(showSurface() && Number.isFinite(shell)) {
             const value=points.reduce((s,[a,b,c],i)=>s+model.atoms[i].q/Math.hypot(u-a,v-b,shell-c),0);
             popup(x,y<40?y+45:y-4,'ESP '+signed(value*model.factor,2)+' kcal/mol');
         }
@@ -1218,7 +1307,7 @@ function inspect(e,pick=false) {
 // WebGL rendering. Use the same projected atom centers as the gold pins.
 function previewGroup() {
     if (previewLayer.childElementCount) previewLayer.replaceChildren();
-    if (!picks.preview.size || !model?.molecule || !points || !frame.clientWidth || error) return;
+    if (!picks.preview.size || !model || !showBalls() || !points || !frame.clientWidth || error) return;
     for (const i of picks.preview) {
         if (!points[i]) continue;
         const [x,y]=screen(points[i]);
@@ -1241,7 +1330,7 @@ function draw() {
     // A pinned label has an extra decimal, units and a border. Reserve more
     // room for a full selection on narrow screens without changing the zoom.
     const area=tagCount*3600+selected.size*1750+(picks.sceneMode!=='none'?model.atoms.length*430:0);
-    const needed=model.molecule ? Math.ceil(area/usableWidth) : 0;
+    const needed=model.molecule && !picks.comparing ? Math.ceil(area/usableWidth) : 0;
     const minimum=needed>320 ? needed+'px' : '';
     if(frame.style.minHeight!==minimum) {
         frame.style.minHeight=minimum;
@@ -1255,17 +1344,18 @@ function draw() {
     }
     points=model.atoms.map(a=>rotate(a.p));
     // Fit a rotation-invariant bounding sphere so the model never pulses during a drag.
-    const half=(width-(surface?52:0))/2;
-    cx=half+panX; cy=height/2+panY;
-    const radius=Math.max(...model.atoms.map(a=>Math.hypot(...a.p)+(surface?a.r:a.ball)),
-                          ...(arrow||[]).map(p=>Math.hypot(...p)));
-    scale=zoom*Math.max(10, Math.min(half,height/2)-18)/radius;
+    const half=(width-(showSurface()?52:0))/2;
+    cx=half+(picks.comparing?0:panX); cy=height/2+(picks.comparing?0:panY);
+    const radius=Math.max(...model.atoms.map(a=>Math.hypot(...a.p)+(showSurface()?a.r:a.ball)),
+                          ...(picks.comparing?[]:arrow||[]).map(p=>Math.hypot(...p)));
+    scale=(picks.comparing?1:zoom)*Math.max(10, Math.min(half,height/2)-(picks.comparing?9:18))/radius;
     renderModel();
     previewGroup();
     notes();
+    if(picks.current!==null) showAtom(picks.current);
 }
 function redraw() {
-    clearHover();
+    endInspection();
     if(!request) request=requestAnimationFrame(draw);
 }
 function toolbar() {
@@ -1288,11 +1378,12 @@ function toolbar() {
     canvas.hidden=overlay.hidden=find('.gl-footer').hidden=!ready;
 }
 function syncScene(reason) {
+    if(reason==='hover') return showAtom(picks.current);
     if (reason==='preview') return previewGroup();
     if (!picks.preview.size && previewLayer.childElementCount) previewLayer.replaceChildren();
     clearHover();
     if(reason==='clear') frame.style.minHeight='';
-    if(reason!=='pick') offsets.clear();
+    if(reason!=='pick' && reason!=='layout') offsets.clear();
     toolbar();
     if(reason==='pick') {
         // Paint immediately so a tap gets its readout after the label is placed.
@@ -1374,13 +1465,14 @@ action('fit').onclick=reset;
 action('in').onclick=()=>magnify(1.2);
 action('out').onclick=()=>magnify(1/1.2);
 canvas.addEventListener('wheel',e=>{
+    if(picks.comparing) return;
     e.preventDefault(); magnify(Math.exp(-clamp(e.deltaY,-180,180)*.0016));
 },{passive:false});
 canvas.addEventListener('dblclick',reset);
 canvas.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0) return;
-    clearHover(); canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey};
+    endInspection(); canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey && !picks.comparing};
 });
 canvas.addEventListener('pointermove',e=>{
     if(!e.isPrimary) return;
@@ -1400,18 +1492,18 @@ canvas.addEventListener('pointerup',e=>{
     drag=null;
     if(tap) inspect(e,true);
 });
-canvas.addEventListener('pointercancel',()=>{ drag=null; clearHover(); });
+canvas.addEventListener('pointercancel',()=>{ drag=null; endInspection(); });
 canvas.addEventListener('lostpointercapture',()=>{ drag=null; });
-canvas.addEventListener('pointerleave',e=>{ if(e.pointerType!=='touch') clearHover(); });
-canvas.addEventListener('blur',clearHover);
+canvas.addEventListener('pointerleave',e=>{ if(e.pointerType!=='touch') endInspection(); });
+canvas.addEventListener('blur',endInspection);
 canvas.addEventListener('keydown',e=>{
     const keys={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};
     if(e.key in keys) { e.preventDefault(); orbit(...keys[e.key]); }
-    if(e.key==='Escape') clearHover();
+    if(e.key==='Escape') picks.leave();
     if(e.key==='Home') reset();
 });
 canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault(); error='Restoring 3D view…'; clearHover(); toolbar();
+    e.preventDefault(); error='Restoring 3D view…'; endInspection(); toolbar();
 });
 canvas.addEventListener('webglcontextrestored',()=>{ setup(); update(); });
 setup();
@@ -1426,6 +1518,7 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
+    let current = null, source = null, comparing = false;
     let charges = [];
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
@@ -1464,7 +1557,8 @@ function createAtomSelection() {
         }
     }
     function notify(reason) {
-        if (reason !== 'preview') {
+        if (reason !== 'preview' && reason !== 'hover') {
+            current = source = null;
             updateSums();
             refreshGroups?.(key);
         }
@@ -1474,6 +1568,28 @@ function createAtomSelection() {
     }
     return {
         selected, preview,
+        get current() { return current; },
+        get source() { return source; },
+        get comparing() { return comparing; },
+        // Only the owner can end an inspection. A delayed blur or pointerout
+        // from another view must not erase the new highlight.
+        inspect(view, i) {
+            if (listeners.get(view)?.key !== key || !Number.isInteger(i) || i < 0 || i >= charges.length) return;
+            if (source === view && current === i) return;
+            source = view;
+            current = i;
+            notify('hover');
+        },
+        leave(view) {
+            if (current === null || (view && view !== source)) return;
+            current = source = null;
+            notify('hover');
+        },
+        compare(active) {
+            if (comparing === active) return;
+            comparing = active;
+            notify('layout');
+        },
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
@@ -1498,6 +1614,7 @@ function createAtomSelection() {
         // the actual selection, charge totals or the checked state of a card.
         previewGroup(indices = []) {
             if (!indices.length && !preview.size) return;
+            if (indices.length) this.leave();
             preview.clear();
             for (const i of indices) {
                 if (Number.isInteger(i) && i >= 0 && i < charges.length) preview.add(i);
@@ -1605,6 +1722,50 @@ function bindAtomLabels(control) {
     control.onchange = () => picks.setLabelMode(control.value);
     return control;
 }
+
+// In the small Atoms panels, leave the molecule readable. Look around the
+// highlighted disc for the closest free space, in CSS pixels in either view.
+function placeTableCharge(pop, id, discs, rotatable=false) {
+    if(!pop.offsetParent) return;
+    const {clientWidth:width, clientHeight:height}=pop.offsetParent;
+    const w=pop.offsetWidth, h=pop.offsetHeight;
+    const [cx,cy,r]=discs[id];
+    let best=Infinity, position;
+    function consider(left,top) {
+        const x=Math.max(3,Math.min(left,width-w-3)), y=Math.max(3,Math.min(top,height-h-3));
+        const dx=Math.max(x-cx,Math.min(0,x+w-cx)), dy=Math.max(y-cy,Math.min(0,y+h-cy));
+        const distance=Math.hypot(dx,dy);
+        if(distance<r+5 || distance>=best) return;
+        let cost=distance+Math.abs(x+w/2-cx)*.1+Math.abs(y+h/2-cy)*.04;
+        if(x<39 && y<29) cost+=200; // view badge
+        if(rotatable && x+w>width-85 && y+h>height-22) cost+=200;
+        for(const [u,v,b] of discs) {
+            if(u+b+2>x && u-b-2<x+w && v+b+2>y && v-b-2<y+h) cost+=500;
+            const t=((u-cx)*dx+(v-cy)*dy)/(distance*distance);
+            if(t>0 && t<1 && Math.hypot(u-cx-dx*t,v-cy-dy*t)<b+1) cost+=35;
+        }
+        if(cost<best) {
+            best=cost;
+            position={x,y,dx,dy,distance};
+        }
+    }
+    for(let gap=r+8;gap<Math.min(best,Math.max(width,height));gap+=8) {
+        for(const shift of [.5,.25,.75,.08,.92]) {
+            consider(cx-w*shift,cy-gap-h);
+            consider(cx-w*shift,cy+gap);
+            consider(cx+gap,cy-h*shift);
+            consider(cx-gap-w,cy-h*shift);
+        }
+    }
+    if(!position) return;
+    const {x,y,dx,dy,distance}=position;
+    pop.style.left=x+'px';
+    pop.style.top=y+'px';
+    pop.style.setProperty('--stem-x',cx+dx-x-1+'px');
+    pop.style.setProperty('--stem-y',cy+dy-y-2+'px');
+    pop.style.setProperty('--stem-length',Math.max(0,distance-r-3)+'px');
+    pop.style.setProperty('--stem-angle',Math.atan2(-dy,-dx)+'rad');
+}
 // The scene and the atom CSV use the same data frame. Keep its atom index on
 // every row, independent of the current sort order or visible subset.
 const panel=element.querySelector('.atom-browser');
@@ -1614,7 +1775,8 @@ const filter=find('[data-action="filter"]'), clear=find('[data-mode="clear"]');
 const select=find('[data-mode="select"]');
 const copy=find('[data-action="copy"]'), expand=find('[data-action="expand"]');
 const hint=find('.row-hint'), count=find('.row-count');
-const rowHelp='Click a row to pin or unpin an atom. The r1 and r2 columns count matching environments in training.';
+const rowHelp='Hover over a row or atom to trace its charge. Click to pin or unpin.';
+const views=panel.closest('#views');
 const headers={
     'atom':'Atom', 'element':'Element', 'bonded to':'Bonded to', 'q CHELPG (e)':'CHELPG\n(e)',
     'q mean over conformers (e)':'Mean q\n(e)', 'SD over conformers (e)':'SD\n(e)',
@@ -1624,6 +1786,36 @@ const headers={
 const fmt=(v,places)=>(v>0?'+':'')+v.toFixed(places).replace('-','−');
 let rows=[], columns=[], sortCol=0, direction=1, filtered=false;
 let pending=null, latest=null, previewTop=null;
+// Both apps have the same three panels. Display the actual drawings above
+// the table, so a transient highlight can be seen before the pointer leaves.
+function layout() {
+    if(!views) return;
+    const tab=views.querySelector('[role=tab][aria-selected=true]');
+    const mode=tab?.dataset.tabId || tab?.getAttribute('aria-controls');
+    const tabs=views.querySelector('#view-tabs');
+    if(tabs) {
+        views.dataset.localTab=mode || 'surface';
+        for(const button of tabs.querySelectorAll('[data-tab-id]')) {
+            const id=button.dataset.tabId, panel=views.querySelector(':scope > #'+id);
+            if(!panel) continue;
+            button.id='tab-'+id;
+            button.setAttribute('aria-controls',id);
+            panel.setAttribute('role','tabpanel');
+            panel.setAttribute('aria-labelledby',button.id);
+        }
+    }
+    const active=rows.length>0 && mode==='atoms';
+    views.classList.toggle('atom-compare',active);
+    picks.compare(active);
+}
+if(views) {
+    layout();
+    new MutationObserver(()=>{
+        picks.leave();
+        layout();
+    }).observe(views,{subtree:true,attributes:true,attributeFilter:['aria-selected']});
+    views.addEventListener('keydown',e=>{ if(e.key==='Escape') picks.leave(); });
+}
 function make(tag,text) {
     const node=document.createElement(tag);
     if(text!==undefined) node.textContent=text;
@@ -1662,21 +1854,24 @@ function revealPreview(matches) {
 
 function syncPreview(reason) {
     const matches=[];
-    if(picks.preview.size && previewTop===null && scrollBox.clientHeight) previewTop=scrollBox.scrollTop;
+    const fromDrawing=picks.current!==null && picks.source!=='atoms';
+    if((picks.preview.size || fromDrawing) && previewTop===null && scrollBox.clientHeight) previewTop=scrollBox.scrollTop;
     for(const row of rows) {
         const preview=picks.preview.has(row.id);
+        const current=picks.current===row.id;
         row.tr.classList.toggle('preview',preview);
+        row.tr.classList.toggle('current',current);
         // Temporarily show matches even in Selected only. Their checkboxes
         // and the selected-only copy still reflect only real picks.
-        row.tr.hidden=filtered && !preview && !picks.selected.has(row.id);
-        if(preview) matches.push(row);
+        row.tr.hidden=filtered && !preview && !current && !picks.selected.has(row.id);
+        if(preview || (current && fromDrawing)) matches.push(row);
     }
-    hint.classList.toggle('preview',matches.length>0);
-    if(matches.length) {
+    hint.classList.toggle('preview',picks.preview.size>0);
+    if(picks.preview.size) {
         hint.textContent='Preview · '+matches.map(r=>r.data[1]+r.id).join(', ');
-        revealPreview(matches);
-    } else {
-        if(hint.textContent!==rowHelp) hint.textContent=rowHelp;
+    } else if(hint.textContent!==rowHelp) hint.textContent=rowHelp;
+    if(matches.length) revealPreview(matches);
+    else {
         // A click commits the highlighted rows where the user saw them.
         if(previewTop!==null && reason!=='group') scrollBox.scrollTop=previewTop;
         previewTop=null;
@@ -1687,7 +1882,7 @@ function syncRows(reason) {
     const n=picks.selected.size;
     if(!n) filtered=false;
     syncPreview(reason);
-    if(reason==='preview') return;
+    if(reason==='preview' || reason==='hover') return;
     select.disabled=!picks.canSelectAll;
     clear.disabled=!picks.active;
     filter.disabled=!n;
@@ -1709,6 +1904,7 @@ function syncRows(reason) {
     latest=last;
 }
 function orderBy(col) {
+    picks.leave();
     direction=sortCol===col ? -direction : 1;
     sortCol=col;
     for(const [i,th] of Array.from(head.children).entries()) {
@@ -1734,6 +1930,7 @@ function renderTable(key,table) {
     scrollBox.hidden=!table;
     if(!table) {
         hint.textContent='Enter a valid SMILES to see the atoms.';
+        layout();
         return;
     }
     columns=table.columns;
@@ -1776,26 +1973,40 @@ function renderTable(key,table) {
     body.append(fragment);
     scrollBox.scrollTop=scrollBox.scrollLeft=0;
     picks.bind('atoms',key,syncRows,find('.charge-sum'));
+    layout();
 }
 
+function inspectRow(e) {
+    if(e.pointerType==='touch') return;
+    const tr=e.target.closest('tr[data-atom]');
+    if(tr && !tr.hidden) picks.inspect('atoms',Number(tr.dataset.atom));
+}
+body.addEventListener('pointerover',inspectRow);
+body.addEventListener('pointermove',inspectRow);
+body.addEventListener('pointerleave',()=>picks.leave('atoms'));
+body.addEventListener('pointercancel',()=>picks.leave('atoms'));
+body.addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) inspectRow(e); });
+body.addEventListener('focusout',()=>picks.leave('atoms'));
 body.addEventListener('click',e=>{
     const row=e.target.closest('tr[data-atom]');
     if(!row || !window.getSelection().isCollapsed) return;
     picks.toggle(Number(row.dataset.atom));
+    if(e.detail===0 || e.pointerType==='mouse') inspectRow(e);
 });
 select.onclick=()=>picks.selectAll();
 clear.onclick=()=>picks.clear();
 filter.onclick=()=>{
+    picks.leave();
     filtered=!filtered;
     syncRows('filter');
     scrollBox.scrollTop=0;
 };
 expand.onclick=async()=>{
-    if(document.fullscreenElement===panel) await document.exitFullscreen();
-    else await panel.requestFullscreen();
+    if(document.fullscreenElement===views) await document.exitFullscreen();
+    else await views.requestFullscreen();
 };
-panel.addEventListener('fullscreenchange',()=>{
-    expand.textContent=document.fullscreenElement===panel?'Exit fullscreen':'Fullscreen';
+views?.addEventListener('fullscreenchange',()=>{
+    expand.textContent=document.fullscreenElement===views?'Exit fullscreen':'Fullscreen';
 });
 if(!document.fullscreenEnabled) expand.hidden=true;
 copy.onclick=async()=>{
@@ -1815,6 +2026,7 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
+    let current = null, source = null, comparing = false;
     let charges = [];
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
@@ -1853,7 +2065,8 @@ function createAtomSelection() {
         }
     }
     function notify(reason) {
-        if (reason !== 'preview') {
+        if (reason !== 'preview' && reason !== 'hover') {
+            current = source = null;
             updateSums();
             refreshGroups?.(key);
         }
@@ -1863,6 +2076,28 @@ function createAtomSelection() {
     }
     return {
         selected, preview,
+        get current() { return current; },
+        get source() { return source; },
+        get comparing() { return comparing; },
+        // Only the owner can end an inspection. A delayed blur or pointerout
+        // from another view must not erase the new highlight.
+        inspect(view, i) {
+            if (listeners.get(view)?.key !== key || !Number.isInteger(i) || i < 0 || i >= charges.length) return;
+            if (source === view && current === i) return;
+            source = view;
+            current = i;
+            notify('hover');
+        },
+        leave(view) {
+            if (current === null || (view && view !== source)) return;
+            current = source = null;
+            notify('hover');
+        },
+        compare(active) {
+            if (comparing === active) return;
+            comparing = active;
+            notify('layout');
+        },
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
@@ -1887,6 +2122,7 @@ function createAtomSelection() {
         // the actual selection, charge totals or the checked state of a card.
         previewGroup(indices = []) {
             if (!indices.length && !preview.size) return;
+            if (indices.length) this.leave();
             preview.clear();
             for (const i of indices) {
                 if (Number.isInteger(i) && i >= 0 && i < charges.length) preview.add(i);
@@ -1994,13 +2230,62 @@ function bindAtomLabels(control) {
     control.onchange = () => picks.setLabelMode(control.value);
     return control;
 }
+
+// In the small Atoms panels, leave the molecule readable. Look around the
+// highlighted disc for the closest free space, in CSS pixels in either view.
+function placeTableCharge(pop, id, discs, rotatable=false) {
+    if(!pop.offsetParent) return;
+    const {clientWidth:width, clientHeight:height}=pop.offsetParent;
+    const w=pop.offsetWidth, h=pop.offsetHeight;
+    const [cx,cy,r]=discs[id];
+    let best=Infinity, position;
+    function consider(left,top) {
+        const x=Math.max(3,Math.min(left,width-w-3)), y=Math.max(3,Math.min(top,height-h-3));
+        const dx=Math.max(x-cx,Math.min(0,x+w-cx)), dy=Math.max(y-cy,Math.min(0,y+h-cy));
+        const distance=Math.hypot(dx,dy);
+        if(distance<r+5 || distance>=best) return;
+        let cost=distance+Math.abs(x+w/2-cx)*.1+Math.abs(y+h/2-cy)*.04;
+        if(x<39 && y<29) cost+=200; // view badge
+        if(rotatable && x+w>width-85 && y+h>height-22) cost+=200;
+        for(const [u,v,b] of discs) {
+            if(u+b+2>x && u-b-2<x+w && v+b+2>y && v-b-2<y+h) cost+=500;
+            const t=((u-cx)*dx+(v-cy)*dy)/(distance*distance);
+            if(t>0 && t<1 && Math.hypot(u-cx-dx*t,v-cy-dy*t)<b+1) cost+=35;
+        }
+        if(cost<best) {
+            best=cost;
+            position={x,y,dx,dy,distance};
+        }
+    }
+    for(let gap=r+8;gap<Math.min(best,Math.max(width,height));gap+=8) {
+        for(const shift of [.5,.25,.75,.08,.92]) {
+            consider(cx-w*shift,cy-gap-h);
+            consider(cx-w*shift,cy+gap);
+            consider(cx+gap,cy-h*shift);
+            consider(cx-gap-w,cy-h*shift);
+        }
+    }
+    if(!position) return;
+    const {x,y,dx,dy,distance}=position;
+    pop.style.left=x+'px';
+    pop.style.top=y+'px';
+    pop.style.setProperty('--stem-x',cx+dx-x-1+'px');
+    pop.style.setProperty('--stem-y',cy+dy-y-2+'px');
+    pop.style.setProperty('--stem-length',Math.max(0,distance-r-3)+'px');
+    pop.style.setProperty('--stem-angle',Math.atan2(-dy,-dx)+'rad');
+}
 // Gradio replaces the map after each prediction. Delegate events on its stable root.
-// A tab can disappear without a pointerout or focusout (especially after a tap).
+// Fitting the map above the table temporarily removes the scrollbars. Put a
+// zoomed drawing back at its original position when its full tab is visible.
+let pan = null;
 const mapObserver = new ResizeObserver(entries => {
     for (const {target: map, contentRect} of entries) {
+        if (contentRect.width && pan?.restore && !picks.comparing) {
+            map.querySelector('.map-window').scrollTo(pan.x, pan.y);
+            pan.restore = false;
+        }
         const site = map.querySelector('.site.current');
-        if (!site || !contentRect.width || !contentRect.height) clearAtom(map);
-        else positionCharge(map, site);
+        if (site && contentRect.width && contentRect.height) positionCharge(map, site);
     }
 });
 
@@ -2014,7 +2299,6 @@ function siteFor(node) {
 
 function clearAtom(map) {
     const site = map.querySelector('.site.current');
-    mapObserver.unobserve(map);
     map.querySelector('.leaders line.current')?.classList.remove('current');
     if (!site) return;
     site.classList.remove('current');
@@ -2027,15 +2311,22 @@ function clearAtom(map) {
 // Keep the single charge legible at any zoom and inside the visible scroll area.
 function positionCharge(map, site) {
     const pop = map.querySelector('.map-pop');
-    if (pop.hidden) return;
+    if (pop.hidden || !map.clientWidth) return;
     const frame = map.querySelector('.map-window');
     const bounds = frame.getBoundingClientRect();
     const origin = map.getBoundingClientRect();
+    if (picks.comparing) {
+        const discs = Array.from(map.querySelectorAll('.site .target'), node => {
+            const a = node.getBoundingClientRect();
+            return [a.left+a.width/2-origin.left, a.top+a.height/2-origin.top, a.width/2];
+        });
+        return placeTableCharge(pop, Number(site.dataset.atom), discs);
+    }
     const atom = site.querySelector('.target').getBoundingClientRect();
     const right = bounds.left + frame.clientWidth;
     const bottom = bounds.top + frame.clientHeight;
     if (atom.right < bounds.left || atom.left > right || atom.bottom < bounds.top || atom.top > bottom) {
-        return clearAtom(map);
+        return picks.leave('2d');
     }
     const x = atom.left + (atom.width - pop.offsetWidth) / 2;
     const above = atom.top - pop.offsetHeight - 5;
@@ -2053,18 +2344,15 @@ function inspectAtom(site) {
     map.querySelector('.leaders line.current')?.classList.remove('current');
     site.classList.add('current');
     map.querySelector('.leaders line[data-atom="'+site.dataset.atom+'"]')?.classList.add('current');
-    if (!old) mapObserver.observe(map);
     for (const field of map.querySelectorAll('[data-field]')) {
         const key = field.dataset.field;
         field.textContent = site.dataset[key] + (key === 'q' ? ' e' : '');
     }
     const pop = map.querySelector('.map-pop');
-    pop.hidden = true;
-    if (!site.classList.contains('visible-charge')) {
-        pop.textContent = site.dataset.q + ' e';
-        pop.hidden = false;
-        positionCharge(map, site);
-    }
+    const id = site.querySelector('.symbol').textContent + site.dataset.atom;
+    pop.textContent = (picks.comparing ? id + '  ' : '') + site.dataset.q + ' e';
+    pop.hidden = !picks.comparing && site.classList.contains('visible-charge');
+    positionCharge(map, site);
 }
 
 // Keep the original landscape SVG for wider windows and cache a single
@@ -2096,7 +2384,7 @@ function fitOrientation(map) {
     const {wide,tall,base} = layouts.get(map);
     const target = phoneMap.matches && tall ? tall : wide;
     if (svg.getAttribute('viewBox') === target.viewBox) return;
-    clearAtom(map);
+    picks.leave('2d');
     zoom(map,'fit');
     svg.setAttribute('viewBox',target.viewBox);
     bonds.setAttribute('transform',target.matrix+base);
@@ -2114,8 +2402,11 @@ phoneMap.addEventListener('change',()=>fitOrientation(element.querySelector('.ch
 // The map can mount after the first 3D pick. Reapply the current selection both
 // on mount and when Gradio replaces the SVG for a different prediction.
 function bindMap() {
+    mapObserver.disconnect();
+    pan = null;
     const map = element.querySelector('.charge-map');
     if (!map) return;
+    mapObserver.observe(map);
     fitOrientation(map);
     const sites = map.querySelectorAll('.site, .leaders line');
     const charges = map.querySelector('[data-mode="charges"]');
@@ -2124,6 +2415,12 @@ function bindMap() {
     const clear = map.querySelector('[data-mode="clear"]');
     const atoms = map.querySelectorAll('.site');
     picks.bind('2d', map.dataset.selectionKey, reason => {
+        if (reason === 'layout' && picks.comparing && pan) pan.restore = true;
+        if (reason === 'hover') {
+            if (picks.current === null) clearAtom(map);
+            else inspectAtom(map.querySelector('.site[data-atom="'+picks.current+'"]'));
+            return;
+        }
         for (const atom of atoms) {
             atom.classList.toggle('preview', picks.preview.has(Number(atom.dataset.atom)));
         }
@@ -2142,41 +2439,45 @@ function bindMap() {
             node.classList.toggle('visible-charge', picks.visible(index, '2d'));
             if (node.classList.contains('site')) node.setAttribute('aria-pressed', String(pinned));
         }
+        if (picks.current !== null) inspectAtom(map.querySelector('.site[data-atom="'+picks.current+'"]'));
     }, map.querySelector('.charge-sum'));
 }
 watch('value', bindMap);
 bindMap();
 
 function pickSite(site) {
-    if (picks.toggle(Number(site.dataset.atom))) inspectAtom(site);
+    const id = Number(site.dataset.atom);
+    if (picks.toggle(id)) picks.inspect('2d', id);
 }
 
 function trackPointer(e) {
     if (e.pointerType === 'touch') return;
     const site = siteFor(e.target);
-    if (site) return inspectAtom(site);
-    const map = e.target.closest('.charge-map');
-    if (map && map.querySelector('.site.current')) clearAtom(map);
+    if (site) return picks.inspect('2d', Number(site.dataset.atom));
+    picks.leave('2d');
 }
 element.addEventListener('pointerover', trackPointer);
 element.addEventListener('pointermove', trackPointer);
-element.addEventListener('focusin', e => inspectAtom(e.target.closest('.site')));
+element.addEventListener('focusin', trackPointer);
 for (const event of ['pointerout', 'focusout']) {
     element.addEventListener(event, e => {
         if (e.pointerType === 'touch') return;
         const site = siteFor(e.target);
         if (site?.classList.contains('current') && site !== siteFor(e.relatedTarget)) {
-            clearAtom(site.closest('.charge-map'));
+            picks.leave('2d');
         }
     });
 }
 element.addEventListener('scroll', e => {
+    if (e.target.matches('.map-window') && e.target.clientWidth && !picks.comparing && !pan?.restore) {
+        pan = {x:e.target.scrollLeft, y:e.target.scrollTop};
+    }
     const site = e.target.querySelector('.site.current');
     if (site) positionCharge(site.closest('.charge-map'), site);
 }, true);
 element.addEventListener('keydown', e => {
     const site = e.target.closest('.site');
-    if (site && e.key === 'Escape') clearAtom(site.closest('.charge-map'));
+    if (site && e.key === 'Escape') picks.leave('2d');
     if (site && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         if (!e.repeat) pickSite(site);
@@ -2189,6 +2490,7 @@ function zoom(map, action) {
     // Fit the entire drawing, including the outer charge boxes. Force no
     // minimum zoom when the map is narrow or mounted on a hidden tab.
     if (action === 'fit') {
+        pan = null;
         svg.style.removeProperty('width');
         svg.style.removeProperty('max-height');
         frame.scrollLeft = frame.scrollTop = 0;
@@ -2214,7 +2516,7 @@ element.addEventListener('click', e => {
     if (!map) return;
     const site = siteFor(e.target);
     if (site) return pickSite(site);
-    clearAtom(map);
+    picks.leave('2d');
     const button = e.target.closest('.map-tools button');
     if (!button) return;
     const mode = button.dataset.mode;
@@ -2231,6 +2533,7 @@ function createAtomSelection() {
     const listeners = new Map();
     const selected = new Set(), omitted = new Set(), preview = new Set();
     let key = null, tableKey = null, table = null, renderTable = null;
+    let current = null, source = null, comparing = false;
     let charges = [];
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
@@ -2269,7 +2572,8 @@ function createAtomSelection() {
         }
     }
     function notify(reason) {
-        if (reason !== 'preview') {
+        if (reason !== 'preview' && reason !== 'hover') {
+            current = source = null;
             updateSums();
             refreshGroups?.(key);
         }
@@ -2279,6 +2583,28 @@ function createAtomSelection() {
     }
     return {
         selected, preview,
+        get current() { return current; },
+        get source() { return source; },
+        get comparing() { return comparing; },
+        // Only the owner can end an inspection. A delayed blur or pointerout
+        // from another view must not erase the new highlight.
+        inspect(view, i) {
+            if (listeners.get(view)?.key !== key || !Number.isInteger(i) || i < 0 || i >= charges.length) return;
+            if (source === view && current === i) return;
+            source = view;
+            current = i;
+            notify('hover');
+        },
+        leave(view) {
+            if (current === null || (view && view !== source)) return;
+            current = source = null;
+            notify('hover');
+        },
+        compare(active) {
+            if (comparing === active) return;
+            comparing = active;
+            notify('layout');
+        },
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
@@ -2303,6 +2629,7 @@ function createAtomSelection() {
         // the actual selection, charge totals or the checked state of a card.
         previewGroup(indices = []) {
             if (!indices.length && !preview.size) return;
+            if (indices.length) this.leave();
             preview.clear();
             for (const i of indices) {
                 if (Number.isInteger(i) && i >= 0 && i < charges.length) preview.add(i);
@@ -2409,6 +2736,50 @@ function bindAtomLabels(control) {
     }
     control.onchange = () => picks.setLabelMode(control.value);
     return control;
+}
+
+// In the small Atoms panels, leave the molecule readable. Look around the
+// highlighted disc for the closest free space, in CSS pixels in either view.
+function placeTableCharge(pop, id, discs, rotatable=false) {
+    if(!pop.offsetParent) return;
+    const {clientWidth:width, clientHeight:height}=pop.offsetParent;
+    const w=pop.offsetWidth, h=pop.offsetHeight;
+    const [cx,cy,r]=discs[id];
+    let best=Infinity, position;
+    function consider(left,top) {
+        const x=Math.max(3,Math.min(left,width-w-3)), y=Math.max(3,Math.min(top,height-h-3));
+        const dx=Math.max(x-cx,Math.min(0,x+w-cx)), dy=Math.max(y-cy,Math.min(0,y+h-cy));
+        const distance=Math.hypot(dx,dy);
+        if(distance<r+5 || distance>=best) return;
+        let cost=distance+Math.abs(x+w/2-cx)*.1+Math.abs(y+h/2-cy)*.04;
+        if(x<39 && y<29) cost+=200; // view badge
+        if(rotatable && x+w>width-85 && y+h>height-22) cost+=200;
+        for(const [u,v,b] of discs) {
+            if(u+b+2>x && u-b-2<x+w && v+b+2>y && v-b-2<y+h) cost+=500;
+            const t=((u-cx)*dx+(v-cy)*dy)/(distance*distance);
+            if(t>0 && t<1 && Math.hypot(u-cx-dx*t,v-cy-dy*t)<b+1) cost+=35;
+        }
+        if(cost<best) {
+            best=cost;
+            position={x,y,dx,dy,distance};
+        }
+    }
+    for(let gap=r+8;gap<Math.min(best,Math.max(width,height));gap+=8) {
+        for(const shift of [.5,.25,.75,.08,.92]) {
+            consider(cx-w*shift,cy-gap-h);
+            consider(cx-w*shift,cy+gap);
+            consider(cx+gap,cy-h*shift);
+            consider(cx-gap-w,cy-h*shift);
+        }
+    }
+    if(!position) return;
+    const {x,y,dx,dy,distance}=position;
+    pop.style.left=x+'px';
+    pop.style.top=y+'px';
+    pop.style.setProperty('--stem-x',cx+dx-x-1+'px');
+    pop.style.setProperty('--stem-y',cy+dy-y-2+'px');
+    pop.style.setProperty('--stem-length',Math.max(0,distance-r-3)+'px');
+    pop.style.setProperty('--stem-angle',Math.atan2(-dy,-dx)+'rad');
 }
 // Each card describes a set of original atom indices, including attached H.
 // Derive its check mark from the same selection used by the drawing and table.
