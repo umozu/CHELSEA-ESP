@@ -77,7 +77,7 @@ The first example is ready to predict. You can also paste this SMILES and click 
 CN1C2=CC=C(Cl)C=C2C(=NCC1=O)C1=CC=CC=C1
 ```
 
-1. In **3D surface**, drag to rotate, scroll to zoom and double-click to reset. Red indicates negative ESP and blue indicates positive ESP. Toggle the dipole arrow or hide the surface to inspect the underlying atoms.
+1. In **3D surface**, drag to rotate, scroll to zoom and double-click to reset. Red indicates negative ESP and blue indicates positive ESP. Click **Hide ESP surface** to see CHELPG charges beside the element symbols. Hover over a value to find its atom. **Show ESP surface** removes the automatic labels and keeps your pinned charges.
 2. In **Functional groups**, hover over **Imine** to preview the matching atoms in teal. Click the card to pin them in gold. In the example shown below, N5 and C6 sum to **−0.1892 e**.
 3. Switch to **2D charges** or **Atoms**. Select another atom to add its charge or click it again to remove it. The sum uses unrounded charges and counts overlapping groups once.
 4. Use **Select all** to check the molecular total, then exclude individual atoms. **Clear all** clears the selection in all three views.

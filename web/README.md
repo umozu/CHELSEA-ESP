@@ -52,6 +52,8 @@ Run `node web/test-search.cjs ../chelsea-pages` for name search, stereochemistry
 
 Run `node web/test-2d.cjs ../chelsea-pages` to check every predicted example at desktop and phone widths. The test compares the visible charges, atom symbols and indices with the Atoms table and checks for clipped or overlapping labels. It also exercises hiding, pinning, zooming, switching views and replacing a molecule. Set `CHELSEA_URL` to run it against GitHub Pages or the local Gradio app.
 
+Run `node web/test-3d.cjs ../chelsea-pages` with the same settings to check **Hide ESP surface**. The test inspects the labels drawn on the canvas, compares their hover targets and charges with the Atoms table, and checks rotation, switching views, full selection and restoring the surface. It covers desktop, 390 px and 320 px layouts.
+
 The [gh-pages branch](https://github.com/umozu/CHELSEA-ESP/tree/gh-pages) contains only the packaged static files and their checksums. Source changes on main need a fresh build and a separate publication of the checked output. Keep runtime licenses and the model and dataset notices with the build.
 
 ## Distribution

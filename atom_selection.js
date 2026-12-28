@@ -8,14 +8,19 @@ function createAtomSelection() {
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
     let labelScope = '2d';
+    // Hiding the surface temporarily adds labels to 3D only. Keep the map's
+    // display and the user's explicit surface settings intact underneath.
+    let exposed = null;
     let refreshGroups = null;
     function setPicked(i, picked) {
         if (picked) {
             selected.add(i);
             omitted.delete(i);
+            exposed?.omitted.delete(i);
         } else {
             selected.delete(i);
             if (labelScope !== 'picked') omitted.add(i);
+            if (exposed?.charges) exposed.omitted.add(i);
         }
     }
     function updateSums() {
@@ -47,9 +52,17 @@ function createAtomSelection() {
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
-        get active() { return !!(selected.size || this.all || this.mode); },
+        get sceneAll() { return this.all || !!exposed?.charges; },
+        get sceneMode() { return exposed?.mode ?? this.mode; },
+        get active() { return !!(selected.size || this.sceneAll || this.sceneMode); },
         visible(i, view='3d') {
+            if (view === '3d' && exposed?.charges) return selected.has(i) || !exposed.omitted.has(i);
             return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
+        },
+        setSurfaceHidden(hidden) {
+            if (hidden === !!exposed) return;
+            exposed = hidden ? {mode:'types', charges:true, omitted:new Set()} : null;
+            notify('surface');
         },
         observeGroups(refresh) {
             refreshGroups = refresh;
@@ -112,6 +125,7 @@ function createAtomSelection() {
         selectAll() {
             if (!this.canSelectAll) return;
             // Use the whole molecule even when the table is sorted or filtered.
+            if (exposed) exposed.charges = false;
             labelScope = 'picked';
             omitted.clear();
             selected.clear();
@@ -119,14 +133,20 @@ function createAtomSelection() {
             notify('select');
         },
         toggleAll(view='3d') {
-            const hide = view === '2d' ? this.mapAll : this.all;
+            const hide = view === '2d' ? this.mapAll : this.sceneAll;
+            if (exposed) {
+                exposed.charges = false;
+                if (!hide && !this.sceneMode) exposed.mode = 'types';
+            }
             labelScope = hide ? 'picked' : 'both';
             if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
-        toggleNames() {
-            this.mode = this.mode === 'numbers' ? 'types' : 'numbers';
+        toggleNames(view='2d') {
+            const current = view === '3d' ? this.sceneMode : this.mode;
+            this.mode = current === 'numbers' ? 'types' : 'numbers';
+            if (exposed) exposed.mode = null;
             notify('names');
         },
         clear({newResult=false}={}) {
@@ -136,6 +156,12 @@ function createAtomSelection() {
             // Atom types vs numbers is a display preference, not an atom
             // selection. Keep it when switching molecules, reset on Clear.
             if (!newResult) this.mode = '';
+            if (newResult) exposed = null;
+            else if (exposed) {
+                exposed.mode = null;
+                exposed.charges = false;
+                exposed.omitted.clear();
+            }
             labelScope = newResult ? '2d' : 'picked';
             notify('clear');
         }

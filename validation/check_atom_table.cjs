@@ -86,4 +86,42 @@ function snapshot(){
     assert(!picks.preview.size && !picks.selected.size);
     assert(view.rows.every(r=>!r.tr.styles.has('preview')&&!r.tr.styles.has('pinned')));
     console.log('Click, sum, filter, clear and result replacement passed');
+    // Exposing the molecule adds labels, never selections. Existing map
+    // preferences and picks survive a round trip through the bare 3D view.
+    picks.toggleNames();
+    picks.toggle(1);
+    const before=snapshot();
+    picks.setSurfaceHidden(true);
+    assert.equal(picks.sceneMode,'types');
+    assert.equal(picks.mode,'numbers');
+    assert(atoms.every((_,i)=>picks.visible(i)));
+    assert.equal(snapshot(),before);
+    picks.setSurfaceHidden(false);
+    assert.equal(picks.sceneMode,'numbers');
+    assert.deepEqual(atoms.map((_,i)=>picks.visible(i)),[false,true,false,false,false]);
+    assert.equal(snapshot(),before);
+    picks.clear();
+    picks.setSurfaceHidden(true);
+    assert(!picks.mapAll && picks.sceneAll && picks.canSelectAll);
+    picks.toggle(2); picks.toggle(2);
+    assert(!picks.visible(2) && picks.visible(1) && !picks.visible(1,'2d'));
+    picks.toggleAll();
+    picks.setSurfaceHidden(true); // a style refresh must respect Hide all
+    assert(!picks.sceneAll && !picks.selected.size);
+    assert.equal(picks.sceneMode,'types');
+    picks.toggleNames('3d');
+    assert.equal(picks.sceneMode,'numbers');
+    picks.toggleAll();
+    picks.setSurfaceHidden(false);
+    assert(picks.sceneAll && picks.mapAll); // explicit Show all persists
+    picks.setSurfaceHidden(true);
+    picks.selectAll();
+    picks.clear();
+    assert(!picks.active && !picks.sceneAll && !picks.mapAll && !picks.sceneMode);
+    picks.setSurfaceHidden(false);
+    picks.setSurfaceHidden(true);
+    assert(picks.sceneAll && !picks.mapAll);
+    picks.bind('3d','c',()=>{},sums[0],atoms);
+    assert(!picks.sceneAll && picks.mapAll && !picks.sceneMode && !picks.selected.size);
+    console.log('Automatic 3D labels, selection, manual overrides and surface restore passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

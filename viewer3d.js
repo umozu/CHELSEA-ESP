@@ -206,6 +206,13 @@ function chip(x,y,text,ink,bg,w,picked=false) {
     if(picked) { ctx.lineWidth=1.3; ctx.strokeStyle='#a47811'; ctx.stroke(); }
     ctx.fillStyle=ink; ctx.fillText(text,x,y+.5);
 }
+// Test a connector against a label's two axes and the connector's normal.
+// Prefer positions where neither label hides the other's line to its atom.
+function crossesLabel(ax,ay,bx,by,x,y,w) {
+    const dx=bx-ax, dy=by-ay;
+    return Math.abs(2*x-ax-bx)<Math.abs(dx)+w && Math.abs(2*y-ay-by)<Math.abs(dy)+20 &&
+        Math.abs((x-ax)*dy-(y-ay)*dx)<Math.abs(dy)*w/2+Math.abs(dx)*10;
+}
 function notes() {
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.clearRect(0,0,width,height);
@@ -215,14 +222,14 @@ function notes() {
     const bg=model.dark?'#222932ed':'#fffef9f5';
     const reserve=surface ? 56 : 0;
     const centers=points.map(screen);
-    const occupied=[], tags=[], onBall=[], displaced=new Set();
+    const occupied=[], tags=[], leaders=[], onBall=[], displaced=new Set();
     labelHits.length=0;
     // Keep the dipole arrowhead clear of all labels at any camera angle.
     if(arrow) occupied.push([...screen(rotate(arrow[1])),32]);
     // Project the anchors with the molecule, then draw upright in screen space.
     // Give the front atom its center. Move crowded labels onto short leaders.
-    const name=i=>picks.mode==='numbers' ? String(i) : model.atoms[i].symbol;
-    if(model.molecule && picks.mode) {
+    const name=i=>picks.sceneMode==='numbers' ? String(i) : model.atoms[i].symbol;
+    if(model.molecule && picks.sceneMode) {
         const order=points.map((_,i)=>i).sort((a,b)=>points[b][2]-points[a][2]);
         for(const i of order) {
             const [x,y]=centers[i], w=name(i).length===1 ? 15 : 22;
@@ -261,6 +268,13 @@ function notes() {
                     const rad=scale*model.atoms[k].ball;
                     if(Math.abs(x-centers[k][0])<w/2+rad && Math.abs(y-centers[k][1])<11+rad) cost+=170;
                 }
+                if(cost>=best) continue;
+                for(const [u,v,b] of occupied) {
+                    if((u!==px || v!==py) && crossesLabel(px,py,x,y,u,v,b)) cost+=b<26?20:44;
+                }
+                for(const [u,v,s,t] of leaders) {
+                    if(crossesLabel(u,v,s,t,x,y,w)) cost+=44;
+                }
                 if(cost<best) { best=cost; pair=[x,y]; }
             }
             if(best<step*15+15) break;
@@ -280,6 +294,7 @@ function notes() {
         }
         const start=index!==null && !displaced.has(index) && Math.hypot(pair[0]-px,pair[1]-py)>r
             ? plus(pos,unit(plus(pair,pos,-1)),Math.max(0,r-1)) : pos;
+        leaders.push([...start,...pair]);
         line(start,pair,picked?'#bd8e13':color,picked?2:1);
         tags.push([...pair,text,color,fill,w,picked]);
     }
@@ -337,7 +352,9 @@ function notes() {
             const text=(id?id+'  ':'')+signed(a.q,picked?4:3)+(picked?' e':'');
             const color=picked?'#46350e':a.q<0?'#94273a':'#184674';
             const fill=picked?'#ffea96':a.q<0?'#ffebe4':'#e2f1ff';
-            callout(centers[i],r,text,color,fill,(picked?77:54)+(id?21:0),i);
+            // Match actual glyph widths, including a displaced symbol or
+            // index, so a dense view wastes as little label space as possible.
+            callout(centers[i],r,text,color,fill,Math.ceil(ctx.measureText(text).width)+14,i);
         }
     }
     for(const tag of tags) chip(...tag);
@@ -351,7 +368,7 @@ function notes() {
 }
 function clearHover() {
     root.classList.remove('inspecting');
-    highlight.hidden=true;
+    highlight.hidden=chargeFocus.hidden=true;
     tip.hidden=true; tip.textContent='';
     for(const field of fields) if(field.textContent) field.textContent='';
 }
@@ -399,6 +416,16 @@ function inspect(e,pick=false) {
             highlight.style.left=px+'px'; highlight.style.top=py+'px';
             highlight.style.width=highlight.style.height=(r*2+6)+'px';
             highlight.hidden=selected.has(atom);
+            // Link a hovered ball to its offset charge even in a dense
+            // projection. This temporary outline stays out of PNG exports.
+            // The callout follows the on-ball symbol in the hit list.
+            const tag=picks.visible(atom) && labelHits.findLast(([,,,i])=>i===atom);
+            chargeFocus.hidden=!tag;
+            if(tag) {
+                chargeFocus.style.left=tag[0]+'px';
+                chargeFocus.style.top=tag[1]+'px';
+                chargeFocus.style.width=(tag[2]+4)+'px';
+            }
             tip.hidden=true;
             if(!picks.visible(atom)) popup(px,py-r<38?py+r+40:py-r,q || a.symbol+atom);
         }
@@ -433,9 +460,12 @@ function draw() {
     width=frame.clientWidth; height=frame.clientHeight;
     if(!width || !height || !model?.atoms.length || error) return;
     // Leave room for densely labelled molecules without shrinking the type.
-    const tagCount=picks.all ? model.atoms.length : selected.size;
+    const tagCount=picks.sceneAll ? model.atoms.length : selected.size;
     const usableWidth=Math.max(180,width-(surface?56:0));
-    const needed=model.molecule ? Math.ceil((tagCount*3600+(picks.mode?model.atoms.length*430:0))/usableWidth) : 0;
+    // A pinned label has an extra decimal, units and a border. Reserve more
+    // room for a full selection on narrow screens without changing the zoom.
+    const area=tagCount*3600+selected.size*1750+(picks.sceneMode?model.atoms.length*430:0);
+    const needed=model.molecule ? Math.ceil(area/usableWidth) : 0;
     const minimum=needed>320 ? needed+'px' : '';
     if(frame.style.minHeight!==minimum) {
         frame.style.minHeight=minimum;
@@ -470,8 +500,8 @@ function toolbar() {
         if(!ready) previewMode(true);
     }
     action('surface').textContent=surface?'Hide ESP surface':'Show ESP surface';
-    action('labels').textContent=picks.all?'Hide all charges':'Show all charges';
-    action('numbers').textContent=picks.mode==='numbers'?'Atom types':'Atom numbers';
+    action('labels').textContent=picks.sceneAll?'Hide all charges':'Show all charges';
+    action('numbers').textContent=picks.sceneMode==='numbers'?'Atom types':'Atom numbers';
     action('select').disabled=!ready || !picks.canSelectAll;
     action('clear').disabled=!ready || !picks.active;
     if(!model?.molecule) action('surface').disabled=action('labels').disabled=action('numbers').disabled=true;
@@ -524,6 +554,7 @@ function update() {
     if(preview) surface=false;
     else if(changed || !data.molecule) surface=true;
     picks.bind('3d',data.selectionKey || null,syncScene,find('.charge-sum'),preview?[]:data.atoms);
+    picks.setSurfaceHidden(!surface && !preview);
     picks.setTable(data.selectionKey || null,data.table || null);
     if(!data.atoms.length || error) return;
     arrow=null;
@@ -553,9 +584,13 @@ function save() {
     link.download=model.preview?'CHELSEA-structure.png':'CHELPG-3D.png';
     link.href=out.toDataURL('image/png'); link.click();
 }
-action('surface').onclick=()=>{ if(!model.preview) { surface=!surface; toolbar(); redraw(); } };
+action('surface').onclick=()=>{
+    if(model.preview || !model.molecule) return;
+    surface=!surface;
+    picks.setSurfaceHidden(!surface);
+};
 action('labels').onclick=()=>picks.toggleAll();
-action('numbers').onclick=()=>picks.toggleNames();
+action('numbers').onclick=()=>picks.toggleNames('3d');
 action('select').onclick=()=>picks.selectAll();
 action('clear').onclick=()=>picks.clear();
 action('save').onclick=save;
@@ -603,7 +638,7 @@ canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault(); error='Restoring 3D view…'; clearHover(); toolbar();
 });
 canvas.addEventListener('webglcontextrestored',()=>{ setup(); update(); });
-const highlight=find('.gl-highlight');
+const highlight=find('.gl-highlight'), chargeFocus=find('.gl-charge-focus');
 setup();
 watch('value',update);
 new ResizeObserver(redraw).observe(frame);
