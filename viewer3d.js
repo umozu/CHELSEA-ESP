@@ -100,6 +100,7 @@ const canvas = find('.gl-model'), overlay = find('.gl-notes'), ctx = overlay.get
 const status = find('.gl-status'), tip = find('.map-pop');
 const fields = root.querySelectorAll('.atom-info strong');
 const action = key => find('[data-action="' + key + '"]');
+const atomLabels = bindAtomLabels(find('.atom-labels'));
 const normalHint = find('.gl-hint').textContent, normalLabel = canvas.getAttribute('aria-label');
 // A preview has coordinates and element colors only. Keep it entirely
 // outside the charge, ESP and atom-selection paths.
@@ -229,7 +230,7 @@ function notes() {
     // Project the anchors with the molecule, then draw upright in screen space.
     // Give the front atom its center. Move crowded labels onto short leaders.
     const name=i=>picks.sceneMode==='numbers' ? String(i) : model.atoms[i].symbol;
-    if(model.molecule && picks.sceneMode) {
+    if(model.molecule && picks.sceneMode!=='none') {
         const order=points.map((_,i)=>i).sort((a,b)=>points[b][2]-points[a][2]);
         for(const i of order) {
             const [x,y]=centers[i], w=name(i).length===1 ? 15 : 22;
@@ -464,7 +465,7 @@ function draw() {
     const usableWidth=Math.max(180,width-(surface?56:0));
     // A pinned label has an extra decimal, units and a border. Reserve more
     // room for a full selection on narrow screens without changing the zoom.
-    const area=tagCount*3600+selected.size*1750+(picks.sceneMode?model.atoms.length*430:0);
+    const area=tagCount*3600+selected.size*1750+(picks.sceneMode!=='none'?model.atoms.length*430:0);
     const needed=model.molecule ? Math.ceil(area/usableWidth) : 0;
     const minimum=needed>320 ? needed+'px' : '';
     if(frame.style.minHeight!==minimum) {
@@ -501,10 +502,11 @@ function toolbar() {
     }
     action('surface').textContent=surface?'Hide ESP surface':'Show ESP surface';
     action('labels').textContent=picks.sceneAll?'Hide all charges':'Show all charges';
-    action('numbers').textContent=picks.sceneMode==='numbers'?'Atom types':'Atom numbers';
+    atomLabels.value=picks.sceneMode;
+    atomLabels.disabled=!ready || !model?.molecule;
     action('select').disabled=!ready || !picks.canSelectAll;
     action('clear').disabled=!ready || !picks.active;
-    if(!model?.molecule) action('surface').disabled=action('labels').disabled=action('numbers').disabled=true;
+    if(!model?.molecule) action('surface').disabled=action('labels').disabled=true;
     frame.classList.toggle('dark',!!model?.dark);
     status.hidden=ready;
     status.textContent=error || 'Enter a valid SMILES to see the molecule';
@@ -590,7 +592,6 @@ action('surface').onclick=()=>{
     picks.setSurfaceHidden(!surface);
 };
 action('labels').onclick=()=>picks.toggleAll();
-action('numbers').onclick=()=>picks.toggleNames('3d');
 action('select').onclick=()=>picks.selectAll();
 action('clear').onclick=()=>picks.clear();
 action('save').onclick=save;

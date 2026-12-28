@@ -8,9 +8,18 @@ const mapObserver = new ResizeObserver(entries => {
     }
 });
 
+// A site's disc and charge share one SVG group. Its connector is painted
+// underneath the atoms, so pair it explicitly by atom index.
+function siteFor(node) {
+    const line = node?.closest?.('.leaders line.visible-charge');
+    return line ? line.closest('svg').querySelector('.site[data-atom="'+line.dataset.atom+'"]')
+                : node?.closest?.('.site');
+}
+
 function clearAtom(map) {
     const site = map.querySelector('.site.current');
     mapObserver.unobserve(map);
+    map.querySelector('.leaders line.current')?.classList.remove('current');
     if (!site) return;
     site.classList.remove('current');
     const pop = map.querySelector('.map-pop');
@@ -45,7 +54,9 @@ function inspectAtom(site) {
     const old = map.querySelector('.site.current');
     if (old === site) return;
     old?.classList.remove('current');
+    map.querySelector('.leaders line.current')?.classList.remove('current');
     site.classList.add('current');
+    map.querySelector('.leaders line[data-atom="'+site.dataset.atom+'"]')?.classList.add('current');
     if (!old) mapObserver.observe(map);
     for (const field of map.querySelectorAll('[data-field]')) {
         const key = field.dataset.field;
@@ -112,7 +123,7 @@ function bindMap() {
     fitOrientation(map);
     const sites = map.querySelectorAll('.site, .leaders line');
     const charges = map.querySelector('[data-mode="charges"]');
-    const numbers = map.querySelector('[data-mode="numbers"]');
+    const atomLabels = bindAtomLabels(map.querySelector('.atom-labels'));
     const select = map.querySelector('[data-mode="select"]');
     const clear = map.querySelector('[data-mode="clear"]');
     const atoms = map.querySelectorAll('.site');
@@ -122,9 +133,7 @@ function bindMap() {
         }
         if (reason === 'preview') return;
         clearAtom(map);
-        const numbered = picks.mode === 'numbers';
-        map.classList.toggle('show-numbers', numbered);
-        numbers.textContent = numbered ? 'Atom types' : 'Atom numbers';
+        map.dataset.labels = atomLabels.value = picks.mapMode;
         charges.setAttribute('aria-pressed', String(picks.mapAll));
         charges.textContent = picks.mapAll ? 'Hide all charges' : 'Show all charges';
         if (picks.mapAll && (reason === 'charges' || reason === 'select')) zoom(map, 'fit');
@@ -148,7 +157,7 @@ function pickSite(site) {
 
 function trackPointer(e) {
     if (e.pointerType === 'touch') return;
-    const site = e.target.closest('.site');
+    const site = siteFor(e.target);
     if (site) return inspectAtom(site);
     const map = e.target.closest('.charge-map');
     if (map && map.querySelector('.site.current')) clearAtom(map);
@@ -159,8 +168,10 @@ element.addEventListener('focusin', e => inspectAtom(e.target.closest('.site')))
 for (const event of ['pointerout', 'focusout']) {
     element.addEventListener(event, e => {
         if (e.pointerType === 'touch') return;
-        const site = e.target.closest('.site.current');
-        if (site && !site.contains(e.relatedTarget)) clearAtom(site.closest('.charge-map'));
+        const site = siteFor(e.target);
+        if (site?.classList.contains('current') && site !== siteFor(e.relatedTarget)) {
+            clearAtom(site.closest('.charge-map'));
+        }
     });
 }
 element.addEventListener('scroll', e => {
@@ -205,7 +216,7 @@ function zoom(map, action) {
 element.addEventListener('click', e => {
     const map = e.target.closest('.charge-map');
     if (!map) return;
-    const site = e.target.closest('.site');
+    const site = siteFor(e.target);
     if (site) return pickSite(site);
     clearAtom(map);
     const button = e.target.closest('.map-tools button');
@@ -214,6 +225,5 @@ element.addEventListener('click', e => {
     if (!mode) return zoom(map, button.dataset.zoom);
     if (mode === 'select') picks.selectAll();
     if (mode === 'clear') picks.clear();
-    if (mode === 'numbers') picks.toggleNames();
     if (mode === 'charges') picks.toggleAll('2d');
 });

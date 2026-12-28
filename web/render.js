@@ -154,7 +154,7 @@ function chargeDrawing(d) {
     return `<section class="charge-map" data-selection-key="${d.key}" data-bonds="${JSON.stringify(d.bonds)}">
         <div class="map-tools">
           <button data-mode="charges" aria-pressed="false">Show all charges</button>
-          <button data-mode="numbers">Atom numbers</button>
+          <select class="atom-labels" aria-label="Atom labels" title="Atom labels"></select>
           <div class="selection-tools"><button data-mode="select" disabled>Select all</button><button data-mode="clear" disabled>Clear all</button></div>
           <output class="charge-sum" aria-label="Selected CHELPG charge sum"></output>
           <div class="zoom-tools"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="fit">Fit</button><button data-zoom="in" aria-label="Zoom in">+</button></div>

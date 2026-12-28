@@ -8,6 +8,9 @@ function createAtomSelection() {
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
     let labelScope = '2d';
+    // A user choice applies to both drawings. Until the user chooses, the
+    // map and bare model show symbols and the ESP surface stays unlabelled.
+    let labelMode = null;
     // Hiding the surface temporarily adds labels to 3D only. Keep the map's
     // display and the user's explicit surface settings intact underneath.
     let exposed = null;
@@ -48,20 +51,21 @@ function createAtomSelection() {
         }
     }
     return {
-        selected, preview, mode: '',
+        selected, preview,
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
         get sceneAll() { return this.all || !!exposed?.charges; },
-        get sceneMode() { return exposed?.mode ?? this.mode; },
-        get active() { return !!(selected.size || this.sceneAll || this.sceneMode); },
+        get mapMode() { return labelMode ?? 'types'; },
+        get sceneMode() { return labelMode ?? (exposed?.types ? 'types' : 'none'); },
+        get active() { return !!(selected.size || this.sceneAll || labelMode || exposed?.types); },
         visible(i, view='3d') {
             if (view === '3d' && exposed?.charges) return selected.has(i) || !exposed.omitted.has(i);
             return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
         },
         setSurfaceHidden(hidden) {
             if (hidden === !!exposed) return;
-            exposed = hidden ? {mode:'types', charges:true, omitted:new Set()} : null;
+            exposed = hidden ? {types:true, charges:true, omitted:new Set()} : null;
             notify('surface');
         },
         observeGroups(refresh) {
@@ -136,29 +140,27 @@ function createAtomSelection() {
             const hide = view === '2d' ? this.mapAll : this.sceneAll;
             if (exposed) {
                 exposed.charges = false;
-                if (!hide && !this.sceneMode) exposed.mode = 'types';
+                if (!hide) exposed.types = true;
             }
             labelScope = hide ? 'picked' : 'both';
             if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
-        toggleNames(view='2d') {
-            const current = view === '3d' ? this.sceneMode : this.mode;
-            this.mode = current === 'numbers' ? 'types' : 'numbers';
-            if (exposed) exposed.mode = null;
+        setLabelMode(mode) {
+            if (!['numbers','types','none'].includes(mode) || mode === labelMode) return;
+            labelMode = mode;
             notify('names');
         },
         clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            // Atom types vs numbers is a display preference, not an atom
-            // selection. Keep it when switching molecules, reset on Clear.
-            if (!newResult) this.mode = '';
+            // Keep the label choice for new molecules until an explicit Clear.
+            if (!newResult) labelMode = null;
             if (newResult) exposed = null;
             else if (exposed) {
-                exposed.mode = null;
+                exposed.types = false;
                 exposed.charges = false;
                 exposed.omitted.clear();
             }
@@ -169,3 +171,15 @@ function createAtomSelection() {
 }
 const selectionHost = element.closest('#workspace') || element.getRootNode();
 const picks = selectionHost[Symbol.for('chelpg.atomSelection')] ??= createAtomSelection();
+
+// Both apps use the same native, keyboard-accessible label menu. Gradio can
+// reuse the control when a batch result replaces the current drawing.
+function bindAtomLabels(control) {
+    if (!control.options.length) {
+        control.add(new Option('Atom numbers', 'numbers'));
+        control.add(new Option('Atom type', 'types'));
+        control.add(new Option('No label', 'none'));
+    }
+    control.onchange = () => picks.setLabelMode(control.value);
+    return control;
+}

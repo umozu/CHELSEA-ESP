@@ -69,7 +69,7 @@ async function main(){
         await sum('−0.1892 e');
         assert.equal(await l('tr.pinned').count(),2);
         await click('#dipole');
-        await click('#gl [data-action=numbers]');
+        await l('#gl .atom-labels').selectOption('numbers');
         await sum('−0.1892 e');
         await delay();
         await shot('dipole');
@@ -85,6 +85,13 @@ async function main(){
         assert.equal(await l('#gl [data-action=surface]').textContent(),'Show ESP surface');
         await click('#tab-depict');
         await sum('−0.1892 e');
+        assert.equal(await l('#map .atom-labels').inputValue(),'numbers');
+        await l('#map .atom-labels').selectOption('none');
+        assert.equal(await l('#gl .atom-labels').inputValue(),'none');
+        assert.equal(await l('.site .number:visible,.site .symbol:visible').count(),0);
+        assert.equal(await l('.site .value:visible').count(),33);
+        await sum('−0.1892 e');
+        await l('#map .atom-labels').selectOption('types');
         await shot('charges');
         assert.equal(await l('.site.pinned').count(),2);
         await click('#map [data-mode=clear]');

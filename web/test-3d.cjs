@@ -82,6 +82,7 @@ async function run() {
         const l=s=>page.locator(s).first();
         const tab=name=>page.getByRole('tab',{name,exact:true}).click();
         const btn=key=>l('.viewer3d [data-action='+key+']');
+        const labels=l('.viewer3d .atom-labels');
         const press=key=>btn(key).click();
         const shot=name=>l('.gl-frame').screenshot({path:path.join(out,name+'.png')});
         const canvas=l('.gl-model');
@@ -99,12 +100,13 @@ async function run() {
                 assert.fail(name+' '+JSON.stringify(state));
             }
             assert.equal(await btn('labels').innerText(),'Hide all charges');
-            assert.equal(await btn('numbers').innerText(),numbers?'Atom types':'Atom numbers');
+            assert.equal(await labels.inputValue(),numbers?'numbers':'types');
             return state.count;
         };
         const checkCounts=async (names,charges)=>{
             await settle();
             const state=await page.evaluate(inspectLabels,false);
+            assert.deepEqual(state.errors,[]);
             assert.deepEqual([state.names,state.charges],[names,charges]);
         };
         const sums=async expected=>{
@@ -120,15 +122,24 @@ async function run() {
         await tab('3D surface');
         assert.equal(await btn('surface').innerText(),'Hide ESP surface');
         assert.equal(await btn('labels').innerText(),'Show all charges');
+        assert.equal(await labels.inputValue(),'none');
         await press('surface');
         assert.equal(await btn('surface').innerText(),'Show ESP surface');
         assert.equal(await verify('default'),33);
         await sums('');
         assert.equal(await page.locator('tr.pinned').count(),0);
         await shot('default');
-        await press('numbers');
+        await labels.selectOption('numbers');
         await verify('indices',true);
-        await press('numbers');
+        await labels.selectOption('none');
+        await checkCounts(0,33);
+        await canvas.press('ArrowRight');
+        await checkCounts(0,33);
+        await tab('2D charges');
+        assert.equal(await l('.charge-map .atom-labels').inputValue(),'none');
+        assert.equal(await page.locator('.site .number:visible,.site .symbol:visible').count(),0);
+        await l('.charge-map .atom-labels').selectOption('types');
+        await tab('3D surface');
         await verify('symbols');
         await press('labels');
         await checkCounts(33,0);
@@ -178,11 +189,22 @@ async function run() {
             assert.equal(await btn('labels').innerText(),'Show all charges');
             await press('surface');
             const n=await verify(item.name);
+            await labels.selectOption('none');
+            await checkCounts(0,n);
+            await labels.selectOption('numbers');
+            await verify(item.name+'-indices',true);
+            await labels.selectOption('types');
             await sums('');
             for(const key of ['ArrowUp','ArrowRight','ArrowRight']) await canvas.press(key);
             await verify(item.name+'-rotated');
             await page.setViewportSize({width:390,height:844});
             await verify(item.name+'-phone');
+            await labels.selectOption('none');
+            await checkCounts(0,n);
+            await labels.selectOption('numbers');
+            await verify(item.name+'-phone-indices',true);
+            await labels.selectOption('types');
+            await settle();
             if(i===0 || i===examples.length-1) await shot('phone-'+item.name);
             await press('select');
             await verify(item.name+'-selected');

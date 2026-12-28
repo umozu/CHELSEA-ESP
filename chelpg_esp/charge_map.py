@@ -180,7 +180,7 @@ def charge_map(mol, charges, flagged=(), *, selection_key=""):
     <section class="charge-map" data-selection-key="{escape(selection_key)}" data-bonds="{json.dumps(edges.tolist())}">
       <div class="map-tools">
         <button type="button" data-mode="charges" aria-pressed="false">Show all charges</button>
-        <button type="button" data-mode="numbers">Atom numbers</button>
+        <select class="atom-labels" aria-label="Atom labels" title="Atom labels"></select>
         <div class="selection-tools">
           <button type="button" data-mode="select" disabled>Select all</button>
           <button type="button" data-mode="clear" disabled>Clear all</button>

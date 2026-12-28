@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core'),{serveLocal}=require('./test-browser
 const examples=require('../assets/examples.json').filter(e=>e.level!=='rejected');
 const out=path.resolve(process.env.TEST_OUTPUT);
 
-function inspectMap(numbered) {
+function inspectMap(mode) {
     const map=document.querySelector('.charge-map'), frame=map.querySelector('.map-window');
     const bounds=frame.getBoundingClientRect(),svg=frame.querySelector('svg');
     const sites=Array.from(svg.querySelectorAll('.site'));
@@ -20,9 +20,10 @@ function inspectMap(numbered) {
     }
     sites.forEach((site,i)=>{
         const number=site.querySelector('.number'),symbol=site.querySelector('.symbol');
-        const label=numbered?number:symbol;
-        check(inside(label.getBoundingClientRect(),discs[i]),i,'atom label missing');
-        check(!(numbered?symbol:number).getBoundingClientRect().width,i,'duplicate label');
+        for(const [kind,node] of [['numbers',number],['types',symbol]]) {
+            const rect=node.getBoundingClientRect();
+            check(mode===kind ? inside(rect,discs[i]) : !rect.width,i,'incorrect '+kind+' visibility');
+        }
         check(inside(discs[i],bounds) && inside(boxes[i],bounds),i,'off screen');
         const row=document.querySelector('tr[data-atom="'+i+'"]');
         const charge=site.querySelector(site.classList.contains('pinned')?'.pin-charge':'.short-charge');
@@ -42,6 +43,44 @@ function inspectMap(numbered) {
     return {count:sites.length,errors,viewBox:svg.getAttribute('viewBox')};
 }
 
+// Check actual SVG hit targets after fitting the map on each screen.
+// Use one browser round trip for all pairs, plus real mouse checks below.
+function checkPairs() {
+    const map=document.querySelector('.charge-map'), svg=map.querySelector('svg');
+    const output=map.querySelector('.charge-sum'), total=output.textContent;
+    const current=()=>map.querySelector('.site.current');
+    const picked=()=>[...map.querySelectorAll('.site.pinned')].map(s=>s.dataset.atom).join(',');
+    const before=picked(), errors=[];
+    const move=node=>node.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
+    move(svg);
+    for(const site of map.querySelectorAll('.site')) {
+        const id=site.dataset.atom;
+        const atom=site.querySelector('.target'), charge=site.querySelector('.value rect');
+        const line=map.querySelector('.leaders line[data-atom="'+id+'"]');
+        const stroke=node=>getComputedStyle(node).stroke;
+        const normal=[atom,charge,line].map(stroke);
+        for(const node of [charge,atom]) {
+            const r=node.getBoundingClientRect(), hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+            const side=id+(node===charge?' charge':' atom');
+            if(!site.contains(hit)) { errors.push(side+' hit test'); continue; }
+            move(hit);
+            if(current()!==site || map.querySelectorAll('.site.current').length!==1 ||
+                !line.classList.contains('current') || map.querySelectorAll('.leaders .current').length!==1)
+                errors.push(side+' pair');
+            if([atom,charge,line].some((n,i)=>stroke(n)===normal[i])) errors.push(side+' styling');
+            for(const name of ['type','atom','q']) {
+                const value=site.dataset[name]+(name==='q'?' e':'');
+                if(map.querySelector('[data-field='+name+']').textContent!==value) errors.push(side+' '+name);
+            }
+            if(output.textContent!==total || picked()!==before) errors.push(side+' changed selection');
+            move(svg);
+            if(current() || line.classList.contains('current') || [atom,charge,line].some((n,i)=>stroke(n)!==normal[i]))
+                errors.push(side+' did not clear');
+        }
+    }
+    return errors;
+}
+
 async function run() {
     const server=process.env.CHELSEA_URL?null:await serveLocal();
     const url=process.env.CHELSEA_URL || 'http://127.0.0.1:'+server.address().port+'/';
@@ -53,15 +92,28 @@ async function run() {
         const l=s=>p.locator(s).first();
         const tab=name=>p.getByRole('tab',{name,exact:true}).click();
         const press=mode=>l('.charge-map [data-mode='+mode+']').click();
+        const labels=l('.charge-map .atom-labels');
+        const focusPair=async (id,side)=>{
+            const s='.site[data-atom="'+id+'"]';
+            await l(s+' '+side).hover();
+            assert.equal(await l('.site.current').getAttribute('data-atom'),id);
+            assert.equal(await l('.leaders line.current').getAttribute('data-atom'),id);
+            assert.equal(await l('.charge-map [data-field=atom]').textContent(),id);
+            assert.equal(await l('.charge-map [data-field=q]').textContent(),await l(s).getAttribute('data-q')+' e');
+        };
         const shot=label=>l('.charge-map').screenshot({path:path.join(out,label+'.png')});
-        const verify=async (numbered,stage)=>{
-            const state=await p.evaluate(inspectMap,numbered);
+        const verify=async (mode,stage)=>{
+            assert.equal(await labels.inputValue(),mode,stage);
+            const state=await p.evaluate(inspectMap,mode);
             assert(state.count>0);
             if(state.errors.length){
                 console.log(stage,errors.slice(0,3),await l('.charge-map').getAttribute('class'));
                 await shot('failed-labels');
             }
             assert.equal(state.errors.length,0,stage+' '+JSON.stringify(state.errors.slice(0,5)));
+            await l('.map-window').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+            const pairs=await p.evaluate(checkPairs);
+            assert.equal(pairs.length,0,stage+' '+JSON.stringify(pairs.slice(0,6)));
             return state;
         };
         await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
@@ -70,11 +122,39 @@ async function run() {
         await tab('Atoms');
         await l('tr[data-atom]').waitFor();
         await tab('2D charges');
-        const first=await verify(false,'default');
+        const first=await verify('types','default');
         assert.equal(first.count,33);
         assert.equal(await l('.charge-map .charge-sum').textContent(),'');
         assert.equal(await p.locator('.site.pinned').count(),0);
         await shot('default');
+        assert.equal(await labels.inputValue(),'types');
+        assert.deepEqual(await labels.locator('option').allTextContents(),['Atom numbers','Atom type','No label']);
+        await focusPair('5','.value');
+        await shot('hover-charge');
+        await focusPair('6','.target');
+        await shot('hover-atom');
+        assert.equal(await p.locator('.site.pinned').count(),0);
+        assert.equal(await l('.charge-map .charge-sum').textContent(),'');
+        await labels.selectOption('none');
+        assert.equal(await p.locator('.site .symbol:visible,.site .number:visible').count(),0);
+        assert.equal(await p.locator('.site .short-charge:visible').count(),33);
+        await focusPair('5','.value');
+        await l('.site[data-atom="5"] .value').click();
+        assert.equal(await l('tr.pinned').getAttribute('data-atom'),'5');
+        const sum=await l('.charge-map .charge-sum').textContent();
+        await focusPair('5','.target');
+        await focusPair('6','.value');
+        assert.equal(await l('.charge-map .charge-sum').textContent(),sum);
+        await labels.selectOption('types');
+        await verify('types','pinned pair');
+        // Move keyboard focus from a different site. The preceding pointer
+        // click may already have focused atom 5, even after pointer exit.
+        await l('.site[data-atom="4"]').focus();
+        await p.keyboard.press('Tab');
+        assert.equal(await p.evaluate(()=>document.activeElement.dataset.atom),'5');
+        assert.equal(await l('.site.current').getAttribute('data-atom',{timeout:1500}),'5');
+        await p.keyboard.press('Escape');
+        assert.equal(await p.locator('.site.current,.leaders .current').count(),0);
         await press('charges');
         assert.equal(await p.locator('.map-window .value:visible').count(),0);
         const target=l('.site[data-atom="5"] .target');
@@ -84,18 +164,29 @@ async function run() {
         assert.equal(await p.locator('.map-window .value:visible').count(),1);
         await l('.charge-map [data-zoom=in]').click();
         await press('charges');
-        await press('numbers');
-        await verify(true,'show after zoom');
+        await labels.selectOption('numbers');
+        await verify('numbers','show after zoom');
         await tab('3D surface');
         await tab('2D charges');
-        await verify(true,'return from 3D');
+        await verify('numbers','return from 3D');
         await press('select');
-        await verify(true,'selected');
+        await verify('numbers','selected');
         await press('clear');
         assert.equal(await p.locator('.map-window .value:visible').count(),0);
         assert.equal(await l('.charge-map .charge-sum').textContent(),'');
         await press('charges');
-        await press('numbers');
+        assert.equal(await labels.inputValue(),'types');
+        await labels.selectOption('numbers');
+        async function allModes(stage) {
+            // A replacement molecule must preserve the previous explicit mode.
+            const state=await verify('numbers',stage+' numbers');
+            for(const mode of ['none','types']) {
+                await labels.selectOption(mode);
+                await verify(mode,stage+' '+mode);
+            }
+            await labels.selectOption('numbers');
+            return state;
+        }
         let total=0;
         for(const [i,example] of examples.entries()) {
             if(i) {
@@ -105,13 +196,13 @@ async function run() {
             }
             await p.setViewportSize({width:390,height:844});
             await p.waitForTimeout(160);
-            const phone=await verify(true,example.name+' phone');
+            const phone=await allModes(example.name+' phone');
             const [, ,w,h]=phone.viewBox.split(' ').map(Number);
             assert(h>w,example.name+' failed portrait placement');
             await shot('phone-'+i);
             await p.setViewportSize({width:1024,height:768});
             await p.waitForTimeout(140);
-            const wide=await verify(true,example.name+' desktop');
+            const wide=await allModes(example.name+' desktop');
             assert.equal(phone.count,wide.count);
             assert.equal(await p.locator('.site.pinned').count(),0);
             total+=wide.count;
@@ -124,7 +215,7 @@ async function run() {
             }
         }
         assert.deepEqual(errors,[]);
-        console.log('2D labels verified against the atom table for',total,'atoms in both orientations.');
+        console.log('Verified 2D labels and hover in both directions for',total,'atoms at desktop and phone widths.');
     } finally { await browser.close(); if(server)server.close(); }
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

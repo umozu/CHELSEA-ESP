@@ -18,7 +18,7 @@
 .viewer3d .map-tools button { font-size: 13px; padding-inline: 8px; min-height: 35px; }
 .viewer3d .zoom-tools button { min-width: 32px; padding-inline: 6px; }
 .viewer3d button[data-action="surface"] { background: #f8df87; border-color: #ecd172; }
-.viewer3d button[data-action="numbers"] { min-width: 8.5em; }
+.viewer3d .map-tools .atom-labels { font-size: 13px; }
 .viewer3d button[data-action="clear"]:enabled { border-color: #c1ab65; background: #fff6d6; }
 .viewer3d button[data-action="clear"]:enabled:hover { background: #ffeba0; }
 .viewer3d .gl-hint { padding: 0 8px; }

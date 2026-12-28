@@ -50,7 +50,7 @@ For browser checks, install Node.js 24 and Playwright Core in a test environment
 
 Run `node web/test-search.cjs ../chelsea-pages` for name search, stereochemistry, preview rotation, no matches, service interruptions, multiple records and cancellation. By default it intercepts PubChem requests with local fixtures. Set `CHELSEA_LIVE_NAMES=1` to look up four public examples. This check also works with `CHELSEA_URL` set to the local Gradio server.
 
-Run `node web/test-2d.cjs ../chelsea-pages` to check every predicted example at desktop and phone widths. The test compares the visible charges, atom symbols and indices with the Atoms table and checks for clipped or overlapping labels. It also exercises hiding, pinning, zooming, switching views and replacing a molecule. Set `CHELSEA_URL` to run it against GitHub Pages or the local Gradio app.
+Run `node web/test-2d.cjs ../chelsea-pages` to check every predicted example at desktop and phone widths. The test compares the visible charges, atom symbols and indices with the Atoms table and checks for clipped or overlapping labels. It checks the highlight and readout from both ends of each atom–charge pair, including pinned atoms, and exercises keyboard focus, label choices, zoom and molecule replacement. Set `CHELSEA_URL` to run it against GitHub Pages or the local Gradio app.
 
 Run `node web/test-3d.cjs ../chelsea-pages` with the same settings to check **Hide ESP surface**. The test inspects the labels drawn on the canvas, compares their hover targets and charges with the Atoms table, and checks rotation, switching views, full selection and restoring the surface. It covers desktop, 390 px and 320 px layouts.
 
