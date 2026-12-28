@@ -169,7 +169,16 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
 .map-tools button[data-mode="charges"] { background: #f8df87; border-color: #ecd172; }
 .map-tools button[aria-pressed=true] { background: var(--butter); border-color: #d0aa40; }
 .map-tools button:enabled:hover { border-color: #b78b1e; background: #ffefb1; }
-.map-tools button[data-mode="numbers"] { min-width: 8.5em; }
+.map-tools select.atom-labels {
+  box-sizing: border-box; appearance: none; cursor: pointer; color: var(--ink);
+  width: calc(6.85em + 42px); min-width: 0; min-height: 35px; padding: 7px 24px 7px 10px;
+  border: 1px solid var(--line); border-radius: 9px; font: 600 14px/1.2 "Segoe UI", sans-serif;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' stroke='%23715e30' stroke-width='1.7' fill='none'/%3E%3C/svg%3E") right 9px center no-repeat;
+}
+.map-tools .atom-labels:enabled:hover { border-color: #b78b1e; background-color: #fff6d6; }
+.map-tools .atom-labels:focus-visible { outline: 2px solid #447568; outline-offset: 2px; }
+.map-tools .atom-labels:disabled { opacity: .5; cursor: default; }
+@media (forced-colors: active) { .map-tools select.atom-labels { appearance: auto; background-image: none; padding-right: 0; } }
 .map-tools button[data-mode="clear"]:enabled { border-color: #c1ab65; background: #fff6d6; }
 .map-tools button[data-mode="clear"]:enabled:hover { background: #ffeba0; }
 .map-tools button:disabled { opacity: .5; cursor: default; }
@@ -192,6 +201,7 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
   font: 600 14px/1.25 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums;
 }
 .map-pop[hidden], .charge-map:has(.site.current.visible-charge) .map-pop { display: none; }
+.charge-map .map-pop { background: #c3f4e4; color: #084c40; border-color: #086756; }
 .map-window { overflow: auto; max-height: clamp(340px, 100vh - 370px, 570px); margin: 10px 0; }
 .map-window svg { display: block; width: 100%; max-width: none; max-height: inherit; margin: auto; height: auto; user-select: none; }
 @media (max-width: 570px) and (orientation: portrait) {
@@ -201,8 +211,8 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
 .map-window text { pointer-events: none; font: 600 15px "Segoe UI", sans-serif; fill: #232522; text-anchor: middle; }
 .map-window .disc { stroke: #524e393b; stroke-width: 1; }
 .map-window .target { fill: transparent; }
-.map-window .number, .show-numbers .symbol { display: none; }
-.show-numbers .number { display: inline; }
+.map-window .number, .charge-map:is([data-labels="numbers"],[data-labels="none"]) .symbol { display: none; }
+.charge-map[data-labels="numbers"] .number { display: inline; }
 .map-window .number { font-size: 14px; font-variant-numeric: tabular-nums; }
 .map-window .site:not(.visible-charge) .value, .map-window .leaders line:not(.visible-charge),
 .map-window .site:not(.pinned) .pin-charge, .map-window .site.pinned .short-charge { display: none; }
@@ -214,19 +224,24 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
 .map-window .negative .value text { fill: #812f27; }
 .map-window .positive .value text { fill: #194f78; }
 .map-window .site.unseen .disc { stroke: #b82b8d; stroke-width: 2; }
-.map-window .site.current .target, .map-window .site:focus-visible .target {
-  stroke: #806014; stroke-width: 2.5;
-}
-.map-window .site.current .value rect { stroke: #bf9225; stroke-width: 1.5; fill: var(--butter); }
+.map-window .value rect, .map-window .target { pointer-events: all; }
+.map-window .leaders line.visible-charge { pointer-events: stroke; cursor: pointer; }
 .map-window .pin-outline { fill: none; pointer-events: none; }
 .map-window .site.pinned .pin-outline { stroke: #735113; stroke-width: 4.5; }
 .map-window .site.pinned .target { stroke: #ffda51; stroke-width: 2.5; }
 .map-window .site.pinned .value rect { stroke: #a47811; stroke-width: 1.5; fill: #ffea96; }
 .map-window .site.pinned .value text { fill: #46350e; }
-.map-window .site.pinned:is(.current, :focus-visible) .pin-outline { stroke-width: 5.5; }
 .map-window .site.preview .pin-outline { stroke: #155d55; stroke-width: 5; }
-.map-window .site.preview:not(.pinned) .target { stroke: #75f2d5; stroke-width: 3; }
+.map-window .site.preview:not(.pinned, .current) .target { stroke: #75f2d5; stroke-width: 3; }
 .map-window .site.preview.pinned .pin-outline { stroke: #258e7c; stroke-width: 8; }
+/* Teal traces a single hovered pair even when every atom is pinned in gold. */
+.map-window .leaders line.current { stroke: #087360; stroke-width: 3.5; stroke-linecap: round; }
+.map-window .site.current .pin-outline { stroke: #a9f0d9; stroke-width: 6; }
+.map-window .site.current.pinned .pin-outline { stroke: #ffda51; stroke-width: 7; }
+.map-window .site.current .target { stroke: #086756; stroke-width: 3; }
+.map-window .site.current .value rect { stroke: #086756; stroke-width: 2.5; fill: #c3f4e4; }
+.map-window .site.current .value text { fill: #084c40; font-weight: 700; }
+.map-window .site:focus-visible:not(.current) .target { stroke: #504a36; stroke-width: 2; stroke-dasharray: 3 3; }
 .charge-map:not(:has(.site.current)) .atom-info { visibility: hidden; }
 .atom-info {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
@@ -245,6 +260,7 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
   .atom-info span { font-size: 11px; }
   .atom-info strong { font-size: 13px; }
   .map-tools button { font-size: 13px; padding: 8px; }
+  .map-tools select.atom-labels { font-size: 13px; }
   .zoom-tools { margin-left: 0; }
 }
 .batch-head, .molecules button {
@@ -298,7 +314,7 @@ body, .gradio-container { background: #faf8ef !important; color-scheme: light; }
 .viewer3d .map-tools button { font-size: 13px; padding-inline: 8px; min-height: 35px; }
 .viewer3d .zoom-tools button { min-width: 32px; padding-inline: 6px; }
 .viewer3d button[data-action="surface"] { background: #f8df87; border-color: #ecd172; }
-.viewer3d button[data-action="numbers"] { min-width: 8.5em; }
+.viewer3d .map-tools .atom-labels { font-size: 13px; }
 .viewer3d button[data-action="clear"]:enabled { border-color: #c1ab65; background: #fff6d6; }
 .viewer3d button[data-action="clear"]:enabled:hover { background: #ffeba0; }
 .viewer3d .gl-hint { padding: 0 8px; }

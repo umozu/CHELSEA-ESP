@@ -229,7 +229,7 @@ function chargeDrawing(d) {
     return `<section class="charge-map" data-selection-key="${d.key}" data-bonds="${JSON.stringify(d.bonds)}">
         <div class="map-tools">
           <button data-mode="charges" aria-pressed="false">Show all charges</button>
-          <button data-mode="numbers">Atom numbers</button>
+          <select class="atom-labels" aria-label="Atom labels" title="Atom labels"></select>
           <div class="selection-tools"><button data-mode="select" disabled>Select all</button><button data-mode="clear" disabled>Clear all</button></div>
           <output class="charge-sum" aria-label="Selected CHELPG charge sum"></output>
           <div class="zoom-tools"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="fit">Fit</button><button data-zoom="in" aria-label="Zoom in">+</button></div>
@@ -563,6 +563,9 @@ function createAtomSelection() {
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
     let labelScope = '2d';
+    // A user choice applies to both drawings. Until the user chooses, the
+    // map and bare model show symbols and the ESP surface stays unlabelled.
+    let labelMode = null;
     // Hiding the surface temporarily adds labels to 3D only. Keep the map's
     // display and the user's explicit surface settings intact underneath.
     let exposed = null;
@@ -603,20 +606,21 @@ function createAtomSelection() {
         }
     }
     return {
-        selected, preview, mode: '',
+        selected, preview,
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
         get sceneAll() { return this.all || !!exposed?.charges; },
-        get sceneMode() { return exposed?.mode ?? this.mode; },
-        get active() { return !!(selected.size || this.sceneAll || this.sceneMode); },
+        get mapMode() { return labelMode ?? 'types'; },
+        get sceneMode() { return labelMode ?? (exposed?.types ? 'types' : 'none'); },
+        get active() { return !!(selected.size || this.sceneAll || labelMode || exposed?.types); },
         visible(i, view='3d') {
             if (view === '3d' && exposed?.charges) return selected.has(i) || !exposed.omitted.has(i);
             return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
         },
         setSurfaceHidden(hidden) {
             if (hidden === !!exposed) return;
-            exposed = hidden ? {mode:'types', charges:true, omitted:new Set()} : null;
+            exposed = hidden ? {types:true, charges:true, omitted:new Set()} : null;
             notify('surface');
         },
         observeGroups(refresh) {
@@ -691,29 +695,27 @@ function createAtomSelection() {
             const hide = view === '2d' ? this.mapAll : this.sceneAll;
             if (exposed) {
                 exposed.charges = false;
-                if (!hide && !this.sceneMode) exposed.mode = 'types';
+                if (!hide) exposed.types = true;
             }
             labelScope = hide ? 'picked' : 'both';
             if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
-        toggleNames(view='2d') {
-            const current = view === '3d' ? this.sceneMode : this.mode;
-            this.mode = current === 'numbers' ? 'types' : 'numbers';
-            if (exposed) exposed.mode = null;
+        setLabelMode(mode) {
+            if (!['numbers','types','none'].includes(mode) || mode === labelMode) return;
+            labelMode = mode;
             notify('names');
         },
         clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            // Atom types vs numbers is a display preference, not an atom
-            // selection. Keep it when switching molecules, reset on Clear.
-            if (!newResult) this.mode = '';
+            // Keep the label choice for new molecules until an explicit Clear.
+            if (!newResult) labelMode = null;
             if (newResult) exposed = null;
             else if (exposed) {
-                exposed.mode = null;
+                exposed.types = false;
                 exposed.charges = false;
                 exposed.omitted.clear();
             }
@@ -724,6 +726,18 @@ function createAtomSelection() {
 }
 const selectionHost = element.closest('#workspace') || element.getRootNode();
 const picks = selectionHost[Symbol.for('chelpg.atomSelection')] ??= createAtomSelection();
+
+// Both apps use the same native, keyboard-accessible label menu. Gradio can
+// reuse the control when a batch result replaces the current drawing.
+function bindAtomLabels(control) {
+    if (!control.options.length) {
+        control.add(new Option('Atom numbers', 'numbers'));
+        control.add(new Option('Atom type', 'types'));
+        control.add(new Option('No label', 'none'));
+    }
+    control.onchange = () => picks.setLabelMode(control.value);
+    return control;
+}
 // Orthographic camera, +z toward the viewer. Distances are in angstroms.
 // Solve the front intersection analytically. One composite per pixel avoids
 // order-dependent alpha blending and needs no lower-detail mesh while dragging.
@@ -826,6 +840,7 @@ const canvas = find('.gl-model'), overlay = find('.gl-notes'), ctx = overlay.get
 const status = find('.gl-status'), tip = find('.map-pop');
 const fields = root.querySelectorAll('.atom-info strong');
 const action = key => find('[data-action="' + key + '"]');
+const atomLabels = bindAtomLabels(find('.atom-labels'));
 const normalHint = find('.gl-hint').textContent, normalLabel = canvas.getAttribute('aria-label');
 // A preview has coordinates and element colors only. Keep it entirely
 // outside the charge, ESP and atom-selection paths.
@@ -955,7 +970,7 @@ function notes() {
     // Project the anchors with the molecule, then draw upright in screen space.
     // Give the front atom its center. Move crowded labels onto short leaders.
     const name=i=>picks.sceneMode==='numbers' ? String(i) : model.atoms[i].symbol;
-    if(model.molecule && picks.sceneMode) {
+    if(model.molecule && picks.sceneMode!=='none') {
         const order=points.map((_,i)=>i).sort((a,b)=>points[b][2]-points[a][2]);
         for(const i of order) {
             const [x,y]=centers[i], w=name(i).length===1 ? 15 : 22;
@@ -1190,7 +1205,7 @@ function draw() {
     const usableWidth=Math.max(180,width-(surface?56:0));
     // A pinned label has an extra decimal, units and a border. Reserve more
     // room for a full selection on narrow screens without changing the zoom.
-    const area=tagCount*3600+selected.size*1750+(picks.sceneMode?model.atoms.length*430:0);
+    const area=tagCount*3600+selected.size*1750+(picks.sceneMode!=='none'?model.atoms.length*430:0);
     const needed=model.molecule ? Math.ceil(area/usableWidth) : 0;
     const minimum=needed>320 ? needed+'px' : '';
     if(frame.style.minHeight!==minimum) {
@@ -1227,10 +1242,11 @@ function toolbar() {
     }
     action('surface').textContent=surface?'Hide ESP surface':'Show ESP surface';
     action('labels').textContent=picks.sceneAll?'Hide all charges':'Show all charges';
-    action('numbers').textContent=picks.sceneMode==='numbers'?'Atom types':'Atom numbers';
+    atomLabels.value=picks.sceneMode;
+    atomLabels.disabled=!ready || !model?.molecule;
     action('select').disabled=!ready || !picks.canSelectAll;
     action('clear').disabled=!ready || !picks.active;
-    if(!model?.molecule) action('surface').disabled=action('labels').disabled=action('numbers').disabled=true;
+    if(!model?.molecule) action('surface').disabled=action('labels').disabled=true;
     frame.classList.toggle('dark',!!model?.dark);
     status.hidden=ready;
     status.textContent=error || 'Enter a valid SMILES to see the molecule';
@@ -1316,7 +1332,6 @@ action('surface').onclick=()=>{
     picks.setSurfaceHidden(!surface);
 };
 action('labels').onclick=()=>picks.toggleAll();
-action('numbers').onclick=()=>picks.toggleNames('3d');
 action('select').onclick=()=>picks.selectAll();
 action('clear').onclick=()=>picks.clear();
 action('save').onclick=save;
@@ -1381,6 +1396,9 @@ function createAtomSelection() {
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
     let labelScope = '2d';
+    // A user choice applies to both drawings. Until the user chooses, the
+    // map and bare model show symbols and the ESP surface stays unlabelled.
+    let labelMode = null;
     // Hiding the surface temporarily adds labels to 3D only. Keep the map's
     // display and the user's explicit surface settings intact underneath.
     let exposed = null;
@@ -1421,20 +1439,21 @@ function createAtomSelection() {
         }
     }
     return {
-        selected, preview, mode: '',
+        selected, preview,
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
         get sceneAll() { return this.all || !!exposed?.charges; },
-        get sceneMode() { return exposed?.mode ?? this.mode; },
-        get active() { return !!(selected.size || this.sceneAll || this.sceneMode); },
+        get mapMode() { return labelMode ?? 'types'; },
+        get sceneMode() { return labelMode ?? (exposed?.types ? 'types' : 'none'); },
+        get active() { return !!(selected.size || this.sceneAll || labelMode || exposed?.types); },
         visible(i, view='3d') {
             if (view === '3d' && exposed?.charges) return selected.has(i) || !exposed.omitted.has(i);
             return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
         },
         setSurfaceHidden(hidden) {
             if (hidden === !!exposed) return;
-            exposed = hidden ? {mode:'types', charges:true, omitted:new Set()} : null;
+            exposed = hidden ? {types:true, charges:true, omitted:new Set()} : null;
             notify('surface');
         },
         observeGroups(refresh) {
@@ -1509,29 +1528,27 @@ function createAtomSelection() {
             const hide = view === '2d' ? this.mapAll : this.sceneAll;
             if (exposed) {
                 exposed.charges = false;
-                if (!hide && !this.sceneMode) exposed.mode = 'types';
+                if (!hide) exposed.types = true;
             }
             labelScope = hide ? 'picked' : 'both';
             if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
-        toggleNames(view='2d') {
-            const current = view === '3d' ? this.sceneMode : this.mode;
-            this.mode = current === 'numbers' ? 'types' : 'numbers';
-            if (exposed) exposed.mode = null;
+        setLabelMode(mode) {
+            if (!['numbers','types','none'].includes(mode) || mode === labelMode) return;
+            labelMode = mode;
             notify('names');
         },
         clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            // Atom types vs numbers is a display preference, not an atom
-            // selection. Keep it when switching molecules, reset on Clear.
-            if (!newResult) this.mode = '';
+            // Keep the label choice for new molecules until an explicit Clear.
+            if (!newResult) labelMode = null;
             if (newResult) exposed = null;
             else if (exposed) {
-                exposed.mode = null;
+                exposed.types = false;
                 exposed.charges = false;
                 exposed.omitted.clear();
             }
@@ -1542,6 +1559,18 @@ function createAtomSelection() {
 }
 const selectionHost = element.closest('#workspace') || element.getRootNode();
 const picks = selectionHost[Symbol.for('chelpg.atomSelection')] ??= createAtomSelection();
+
+// Both apps use the same native, keyboard-accessible label menu. Gradio can
+// reuse the control when a batch result replaces the current drawing.
+function bindAtomLabels(control) {
+    if (!control.options.length) {
+        control.add(new Option('Atom numbers', 'numbers'));
+        control.add(new Option('Atom type', 'types'));
+        control.add(new Option('No label', 'none'));
+    }
+    control.onchange = () => picks.setLabelMode(control.value);
+    return control;
+}
 // The scene and the atom CSV use the same data frame. Keep its atom index on
 // every row, independent of the current sort order or visible subset.
 const panel=element.querySelector('.atom-browser');
@@ -1756,6 +1785,9 @@ function createAtomSelection() {
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
     let labelScope = '2d';
+    // A user choice applies to both drawings. Until the user chooses, the
+    // map and bare model show symbols and the ESP surface stays unlabelled.
+    let labelMode = null;
     // Hiding the surface temporarily adds labels to 3D only. Keep the map's
     // display and the user's explicit surface settings intact underneath.
     let exposed = null;
@@ -1796,20 +1828,21 @@ function createAtomSelection() {
         }
     }
     return {
-        selected, preview, mode: '',
+        selected, preview,
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
         get sceneAll() { return this.all || !!exposed?.charges; },
-        get sceneMode() { return exposed?.mode ?? this.mode; },
-        get active() { return !!(selected.size || this.sceneAll || this.sceneMode); },
+        get mapMode() { return labelMode ?? 'types'; },
+        get sceneMode() { return labelMode ?? (exposed?.types ? 'types' : 'none'); },
+        get active() { return !!(selected.size || this.sceneAll || labelMode || exposed?.types); },
         visible(i, view='3d') {
             if (view === '3d' && exposed?.charges) return selected.has(i) || !exposed.omitted.has(i);
             return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
         },
         setSurfaceHidden(hidden) {
             if (hidden === !!exposed) return;
-            exposed = hidden ? {mode:'types', charges:true, omitted:new Set()} : null;
+            exposed = hidden ? {types:true, charges:true, omitted:new Set()} : null;
             notify('surface');
         },
         observeGroups(refresh) {
@@ -1884,29 +1917,27 @@ function createAtomSelection() {
             const hide = view === '2d' ? this.mapAll : this.sceneAll;
             if (exposed) {
                 exposed.charges = false;
-                if (!hide && !this.sceneMode) exposed.mode = 'types';
+                if (!hide) exposed.types = true;
             }
             labelScope = hide ? 'picked' : 'both';
             if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
-        toggleNames(view='2d') {
-            const current = view === '3d' ? this.sceneMode : this.mode;
-            this.mode = current === 'numbers' ? 'types' : 'numbers';
-            if (exposed) exposed.mode = null;
+        setLabelMode(mode) {
+            if (!['numbers','types','none'].includes(mode) || mode === labelMode) return;
+            labelMode = mode;
             notify('names');
         },
         clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            // Atom types vs numbers is a display preference, not an atom
-            // selection. Keep it when switching molecules, reset on Clear.
-            if (!newResult) this.mode = '';
+            // Keep the label choice for new molecules until an explicit Clear.
+            if (!newResult) labelMode = null;
             if (newResult) exposed = null;
             else if (exposed) {
-                exposed.mode = null;
+                exposed.types = false;
                 exposed.charges = false;
                 exposed.omitted.clear();
             }
@@ -1917,6 +1948,18 @@ function createAtomSelection() {
 }
 const selectionHost = element.closest('#workspace') || element.getRootNode();
 const picks = selectionHost[Symbol.for('chelpg.atomSelection')] ??= createAtomSelection();
+
+// Both apps use the same native, keyboard-accessible label menu. Gradio can
+// reuse the control when a batch result replaces the current drawing.
+function bindAtomLabels(control) {
+    if (!control.options.length) {
+        control.add(new Option('Atom numbers', 'numbers'));
+        control.add(new Option('Atom type', 'types'));
+        control.add(new Option('No label', 'none'));
+    }
+    control.onchange = () => picks.setLabelMode(control.value);
+    return control;
+}
 // Gradio replaces the map after each prediction. Delegate events on its stable root.
 // A tab can disappear without a pointerout or focusout (especially after a tap).
 const mapObserver = new ResizeObserver(entries => {
@@ -1927,9 +1970,18 @@ const mapObserver = new ResizeObserver(entries => {
     }
 });
 
+// A site's disc and charge share one SVG group. Its connector is painted
+// underneath the atoms, so pair it explicitly by atom index.
+function siteFor(node) {
+    const line = node?.closest?.('.leaders line.visible-charge');
+    return line ? line.closest('svg').querySelector('.site[data-atom="'+line.dataset.atom+'"]')
+                : node?.closest?.('.site');
+}
+
 function clearAtom(map) {
     const site = map.querySelector('.site.current');
     mapObserver.unobserve(map);
+    map.querySelector('.leaders line.current')?.classList.remove('current');
     if (!site) return;
     site.classList.remove('current');
     const pop = map.querySelector('.map-pop');
@@ -1964,7 +2016,9 @@ function inspectAtom(site) {
     const old = map.querySelector('.site.current');
     if (old === site) return;
     old?.classList.remove('current');
+    map.querySelector('.leaders line.current')?.classList.remove('current');
     site.classList.add('current');
+    map.querySelector('.leaders line[data-atom="'+site.dataset.atom+'"]')?.classList.add('current');
     if (!old) mapObserver.observe(map);
     for (const field of map.querySelectorAll('[data-field]')) {
         const key = field.dataset.field;
@@ -2031,7 +2085,7 @@ function bindMap() {
     fitOrientation(map);
     const sites = map.querySelectorAll('.site, .leaders line');
     const charges = map.querySelector('[data-mode="charges"]');
-    const numbers = map.querySelector('[data-mode="numbers"]');
+    const atomLabels = bindAtomLabels(map.querySelector('.atom-labels'));
     const select = map.querySelector('[data-mode="select"]');
     const clear = map.querySelector('[data-mode="clear"]');
     const atoms = map.querySelectorAll('.site');
@@ -2041,9 +2095,7 @@ function bindMap() {
         }
         if (reason === 'preview') return;
         clearAtom(map);
-        const numbered = picks.mode === 'numbers';
-        map.classList.toggle('show-numbers', numbered);
-        numbers.textContent = numbered ? 'Atom types' : 'Atom numbers';
+        map.dataset.labels = atomLabels.value = picks.mapMode;
         charges.setAttribute('aria-pressed', String(picks.mapAll));
         charges.textContent = picks.mapAll ? 'Hide all charges' : 'Show all charges';
         if (picks.mapAll && (reason === 'charges' || reason === 'select')) zoom(map, 'fit');
@@ -2067,7 +2119,7 @@ function pickSite(site) {
 
 function trackPointer(e) {
     if (e.pointerType === 'touch') return;
-    const site = e.target.closest('.site');
+    const site = siteFor(e.target);
     if (site) return inspectAtom(site);
     const map = e.target.closest('.charge-map');
     if (map && map.querySelector('.site.current')) clearAtom(map);
@@ -2078,8 +2130,10 @@ element.addEventListener('focusin', e => inspectAtom(e.target.closest('.site')))
 for (const event of ['pointerout', 'focusout']) {
     element.addEventListener(event, e => {
         if (e.pointerType === 'touch') return;
-        const site = e.target.closest('.site.current');
-        if (site && !site.contains(e.relatedTarget)) clearAtom(site.closest('.charge-map'));
+        const site = siteFor(e.target);
+        if (site?.classList.contains('current') && site !== siteFor(e.relatedTarget)) {
+            clearAtom(site.closest('.charge-map'));
+        }
     });
 }
 element.addEventListener('scroll', e => {
@@ -2124,7 +2178,7 @@ function zoom(map, action) {
 element.addEventListener('click', e => {
     const map = e.target.closest('.charge-map');
     if (!map) return;
-    const site = e.target.closest('.site');
+    const site = siteFor(e.target);
     if (site) return pickSite(site);
     clearAtom(map);
     const button = e.target.closest('.map-tools button');
@@ -2133,7 +2187,6 @@ element.addEventListener('click', e => {
     if (!mode) return zoom(map, button.dataset.zoom);
     if (mode === 'select') picks.selectAll();
     if (mode === 'clear') picks.clear();
-    if (mode === 'numbers') picks.toggleNames();
     if (mode === 'charges') picks.toggleAll('2d');
 });
 });
@@ -2148,6 +2201,9 @@ function createAtomSelection() {
     // A fresh charge map shows values without selecting atoms or covering
     // the 3D surface. Explicit Show/Hide and Clear still act across views.
     let labelScope = '2d';
+    // A user choice applies to both drawings. Until the user chooses, the
+    // map and bare model show symbols and the ESP surface stays unlabelled.
+    let labelMode = null;
     // Hiding the surface temporarily adds labels to 3D only. Keep the map's
     // display and the user's explicit surface settings intact underneath.
     let exposed = null;
@@ -2188,20 +2244,21 @@ function createAtomSelection() {
         }
     }
     return {
-        selected, preview, mode: '',
+        selected, preview,
         get canSelectAll() { return selected.size < charges.length; },
         get all() { return labelScope === 'both' || (charges.length > 0 && selected.size === charges.length); },
         get mapAll() { return labelScope === '2d' || this.all; },
         get sceneAll() { return this.all || !!exposed?.charges; },
-        get sceneMode() { return exposed?.mode ?? this.mode; },
-        get active() { return !!(selected.size || this.sceneAll || this.sceneMode); },
+        get mapMode() { return labelMode ?? 'types'; },
+        get sceneMode() { return labelMode ?? (exposed?.types ? 'types' : 'none'); },
+        get active() { return !!(selected.size || this.sceneAll || labelMode || exposed?.types); },
         visible(i, view='3d') {
             if (view === '3d' && exposed?.charges) return selected.has(i) || !exposed.omitted.has(i);
             return selected.has(i) || ((view === '2d' ? this.mapAll : this.all) && !omitted.has(i));
         },
         setSurfaceHidden(hidden) {
             if (hidden === !!exposed) return;
-            exposed = hidden ? {mode:'types', charges:true, omitted:new Set()} : null;
+            exposed = hidden ? {types:true, charges:true, omitted:new Set()} : null;
             notify('surface');
         },
         observeGroups(refresh) {
@@ -2276,29 +2333,27 @@ function createAtomSelection() {
             const hide = view === '2d' ? this.mapAll : this.sceneAll;
             if (exposed) {
                 exposed.charges = false;
-                if (!hide && !this.sceneMode) exposed.mode = 'types';
+                if (!hide) exposed.types = true;
             }
             labelScope = hide ? 'picked' : 'both';
             if (hide) selected.clear();
             omitted.clear();
             notify('charges');
         },
-        toggleNames(view='2d') {
-            const current = view === '3d' ? this.sceneMode : this.mode;
-            this.mode = current === 'numbers' ? 'types' : 'numbers';
-            if (exposed) exposed.mode = null;
+        setLabelMode(mode) {
+            if (!['numbers','types','none'].includes(mode) || mode === labelMode) return;
+            labelMode = mode;
             notify('names');
         },
         clear({newResult=false}={}) {
             preview.clear();
             selected.clear();
             omitted.clear();
-            // Atom types vs numbers is a display preference, not an atom
-            // selection. Keep it when switching molecules, reset on Clear.
-            if (!newResult) this.mode = '';
+            // Keep the label choice for new molecules until an explicit Clear.
+            if (!newResult) labelMode = null;
             if (newResult) exposed = null;
             else if (exposed) {
-                exposed.mode = null;
+                exposed.types = false;
                 exposed.charges = false;
                 exposed.omitted.clear();
             }
@@ -2309,6 +2364,18 @@ function createAtomSelection() {
 }
 const selectionHost = element.closest('#workspace') || element.getRootNode();
 const picks = selectionHost[Symbol.for('chelpg.atomSelection')] ??= createAtomSelection();
+
+// Both apps use the same native, keyboard-accessible label menu. Gradio can
+// reuse the control when a batch result replaces the current drawing.
+function bindAtomLabels(control) {
+    if (!control.options.length) {
+        control.add(new Option('Atom numbers', 'numbers'));
+        control.add(new Option('Atom type', 'types'));
+        control.add(new Option('No label', 'none'));
+    }
+    control.onchange = () => picks.setLabelMode(control.value);
+    return control;
+}
 // Each card describes a set of original atom indices, including attached H.
 // Derive its check mark from the same selection used by the drawing and table.
 let groupMolecule = null;
